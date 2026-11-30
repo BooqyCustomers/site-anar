@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   DEFAULT_CATEGORIES,
   DateInput,
   FlowSteps,
-  GuestDataNotice,
   MarketingConsent,
   PhoneInput,
   PhoneLink,
@@ -20,10 +19,14 @@ import {
   useSite,
   useStickyCart,
 } from '@bookingsystemadvancedorg/site-kit'
+import { glideTo } from '../lib/glide'
 import MenuPicker from './MenuPicker'
-import { INITIAL_FORM, NOTES_MAX, STEPS, currentStep, guestError, hasAddress, validate } from './form'
+import { INITIAL_FORM, NOTES_MAX, STEPS, currentStep, detailsDone, guestError, hasAddress, validate, whenWhereDone } from './form'
 import type { FormState } from './form'
-import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, breakdown, buildUnits, hasAutoQuantities, quantities, selectionFields } from './selection'
+import { DELAYS, QUICK_DELAY, dishesDone, guestsDone, partsDone } from './guidedFlow'
+import type { StepId, TargetId } from './guidedFlow'
+import { useGuidedScroll } from './useGuidedScroll'
+import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, buildUnits, hasAutoQuantities, quantities, selectionFields } from './selection'
 import type { Choice, Unit } from './selection'
 import '../styles/catering-builder.css'
 
@@ -42,7 +45,34 @@ import '../styles/catering-builder.css'
 const QUOTE_DEBOUNCE_MS = 350
 const EMPTY_MENU: cateringApi.CateringMenu = { dishes: [], packages: [] }
 const ERROR_ID = 'catering-error'
+const MISSING_ID = 'catering-missing'
+/** Fälten i "När och var"; övriga fält med ett fel hör till "Dina uppgifter" (utom antal gäster och villkoret). */
+const WHEN_FIELDS: ReadonlySet<string> = new Set(['deliveryDate', 'deliveryTime', 'street', 'postalCode', 'city', 'equipmentReturn'])
 const kr = (ore: number | undefined) => cateringApi.kronor(ore)
+
+/** Vilket steg ett fält hör till: ändras det kan sidan gå vidare från det steget (useGuidedScroll.ts). */
+const STEP_OF: Partial<Record<keyof FormState, StepId>> = {
+  guests: 'guests',
+  fulfilment: 'when',
+  deliveryDate: 'when',
+  deliveryTime: 'when',
+  street: 'when',
+  postalCode: 'when',
+  city: 'when',
+  equipmentReturn: 'when',
+  customerType: 'details',
+  name: 'details',
+  email: 'details',
+  phone: 'details',
+  companyName: 'details',
+  orgNumber: 'details',
+  invoiceReference: 'details',
+  signatoryName: 'details',
+  signatoryRole: 'details',
+  signatoryAuthority: 'details',
+}
+/** Val med en knapp (inte text som skrivs): sidan väntar kortare. */
+const QUICK_FIELDS: ReadonlySet<keyof FormState> = new Set(['fulfilment', 'equipmentReturn', 'customerType', 'signatoryAuthority'])
 
 function SumRow({ label, value }: { label: string; value: string }) {
   return (
@@ -61,6 +91,17 @@ export default function CateringBuilder() {
   const locationId = location.locationId
   const phoneText = info.phone ? formatPhoneNational(info.phone) : undefined
   const cartRef = useStickyCart<HTMLElement>()
+  const whenRef = useRef<HTMLElement>(null)
+  const detailsRef = useRef<HTMLElement>(null)
+  // Kalkylen är sidans sista del (dit sidan rullar när allt är ifyllt); kitets ref för den klistrade kolumnen får den också.
+  const cartEl = useRef<HTMLElement | null>(null)
+  const setCart = useCallback(
+    (el: HTMLElement | null) => {
+      cartEl.current = el
+      cartRef(el)
+    },
+    [cartRef],
+  )
 
   const [settings, setSettings] = useState<cateringApi.CateringSettings | null>(null)
   const [tiers, setTiers] = useState<cateringApi.Tier[]>([])
@@ -103,11 +144,6 @@ export default function CateringBuilder() {
     }
   }, [locationId, attempt])
 
-  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setForm((f) => ({ ...f, [key]: value }))
-    setMessage(null)
-    setProblemField(null)
-  }
   const field = (name: string, hint?: string) => ({
     id: `catering-${name}`,
     'aria-invalid': problemField === name || undefined,
@@ -164,7 +200,57 @@ export default function CateringBuilder() {
   const latest = cateringApi.firstDate(365)
   const ready = selected > 0 && guests >= minGuests
   const nextTier = cateringApi.nextTier(tiers, guests)
-  const split = quote ? breakdown(units, quote.lines) : null
+
+  // Sidan går vidare av sig själv när ett steg är klart: antal gäster, delar av menyn, rätter, När och var, Dina uppgifter
+  // och sist Kalkylen med Skicka (useGuidedScroll.ts). Hooken ligger före de tidiga returerna nedan.
+  const done: Record<StepId, boolean> = {
+    guests: guestsDone(guests, minGuests),
+    parts: partsDone(units, choice),
+    dishes: dishesDone(units, choice),
+    when: whenWhereDone(form),
+    details: detailsDone(form),
+  }
+  const { touch, advance } = useGuidedScroll(done, (target: TargetId) => {
+    switch (target) {
+      case 'parts':
+        return document.getElementById('cb-want')
+      case 'dishes':
+        return document.getElementById('cb-browse')
+      case 'when':
+        return whenRef.current
+      case 'details':
+        return detailsRef.current
+      default:
+        return cartEl.current
+    }
+  })
+
+  // Skicka förfrågan är avstängd tills allt är ifyllt, men går att trycka på: då rullar sidan till det som saknas och fältet får fokus.
+  // (aria-disabled, inte disabled: en avstängd knapp tar inte emot något klick, och ett tangentbord kan inte nå den.)
+  const missing = validate(form, { guests, minGuests, selected, dates: { min: earliest, max: latest } })
+  const complete = missing === null
+
+  /** Rullar till den del av formuläret som felet hör till och sätter fokus i fältet. */
+  function goToProblem(field: string | null) {
+    const input = field ? document.getElementById(`catering-${field}`) : document.querySelector<HTMLElement>('#cb-want input')
+    let section: HTMLElement | null = input
+    if (field === null) section = document.getElementById('cb-want')
+    else if (field === 'guests') section = document.querySelector<HTMLElement>('.cb-form .catering-step-title')
+    else if (WHEN_FIELDS.has(field)) section = whenRef.current
+    else if (field !== 'accept') section = detailsRef.current
+    // Rullningen startar i nästa tick: sker den i en tangenttryckning (Enter i ett fält) skulle samma tryck avbryta den.
+    window.setTimeout(() => {
+      void glideTo(section ?? input, { block: field === 'accept' ? 'nearest' : 'start' }).then(() => input?.focus({ preventScroll: true }))
+    }, 0)
+  }
+
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    setMessage(null)
+    setProblemField(null)
+    const step = STEP_OF[key]
+    if (step) touch(step, QUICK_FIELDS.has(key) ? QUICK_DELAY : DELAYS[step])
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -173,7 +259,7 @@ export default function CateringBuilder() {
     if (problem) {
       setMessage(problem.message)
       setProblemField(problem.field)
-      if (problem.field) document.getElementById(`catering-${problem.field}`)?.focus()
+      goToProblem(problem.field)
       return
     }
     if (!form.equipmentReturn || !payload) return
@@ -256,7 +342,7 @@ export default function CateringBuilder() {
       <section className="page-hero">
         <p className="hero-kicker">Catering</p>
         <h1>Räkna på catering</h1>
-        <p className="hero-sub">Kryssa i vad du vill ha och se ett ungefärligt pris direkt. Du får en offert som du godkänner med BankID.</p>
+        <p className="hero-sub">Välj vad du vill ha och se ett ungefärligt pris direkt. Du får en offert som du godkänner med BankID.</p>
         <FlowSteps steps={STEPS} current={currentStep(form, ready)} label="Catering" />
       </section>
       <form className="order-layout cb-form" onSubmit={submit} noValidate>
@@ -270,33 +356,49 @@ export default function CateringBuilder() {
                 value={form.guests}
                 {...field('guests', 'catering-guest-hint')}
                 onChange={(e) => update('guests', e.target.value.replace(/\D/g, '').slice(0, 4))}
+                // Enter går vidare till menyn i stället för att skicka formuläret; lämnas fältet går sidan vidare strax.
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  if (done.guests) advance('guests')
+                  else {
+                    setMessage(guests ? `Minst ${minGuests} gäster.` : 'Fyll i antal gäster.')
+                    setProblemField('guests')
+                  }
+                }}
+                onBlur={() => touch('guests', QUICK_DELAY / 2)}
               />
             </label>
           </div>
           <p className="order-hint" id="catering-guest-hint">
-            Minst {minGuests} gäster
-            {tiers.length > 0 && ` · rabatt från ${Math.min(...tiers.map((t) => t.fromPortions))} gäster`} · förberedelsetiden beror på antalet gäster
+            {`Minst ${minGuests} gäster${tiers.length > 0 ? ` · rabatt från ${Math.min(...tiers.map((t) => t.fromPortions))} gäster` : ''} · förberedelsetiden beror på antalet gäster`}
           </p>
           <p className="cb-intro">
-            Kryssa i det du vill ha. Förrätt, varmrätt och efterrätt behöver inget antal: mängden räknas ut åt dig och du ser ett ungefärligt pris. Restaurangen skickar sedan en offert som du kan be att få ändrad innan du godkänner den.
+            Förrätt, varmrätt och efterrätt behöver inget antal: mängden räknas ut åt dig och du ser ett ungefärligt pris. Restaurangen skickar sedan en offert som du kan be att få ändrad innan du godkänner den.
           </p>
           <MenuPicker
             units={units}
             choice={choice}
             guests={guests}
             onChange={(c) => {
+              touch(c.wanted !== choice.wanted ? 'parts' : 'dishes')
               setChoice(c)
               setMessage(null)
               setProblemField(null)
             }}
           />
+          {ready && (
+            <button type="button" className="btn-secondary cb-next" onClick={() => advance('dishes')}>
+              Gå vidare till När och var
+            </button>
+          )}
           {!ready ? (
             <p className="notice catering-next" role="status">
-              Fyll i antal gäster och kryssa i vad du vill ha, sedan väljer du datum, leverans och dina uppgifter.
+              Fyll i antal gäster och välj vad du vill ha. Därefter anger du datum, leverans och dina uppgifter.
             </p>
           ) : (
             <>
-              <section className="catering-details" aria-label="När och var">
+              <section className="catering-details" aria-label="När och var" ref={whenRef}>
                 <h2 className="catering-step-title">2. När och var</h2>
                 {settings.pickup && settings.delivery && (
                   <div className="segmented" role="radiogroup" aria-label="Avhämtning eller leverans">
@@ -320,14 +422,12 @@ export default function CateringBuilder() {
                 </div>
                 {quote && (
                   <p className="order-hint">
-                    Tidigast{' '}
-                    {new Date(`${quote.earliestDate}T12:00:00Z`).toLocaleDateString('sv-SE', {
+                    {`Tidigast möjliga datum: ${new Date(`${quote.earliestDate}T12:00:00Z`).toLocaleDateString('sv-SE', {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
                       timeZone: 'Europe/Stockholm',
-                    })}{' '}
-                    för {guests} gäster.
+                    })}.`}
                   </p>
                 )}
                 {delivery && (
@@ -369,7 +469,7 @@ export default function CateringBuilder() {
                   ))}
                 </fieldset>
               </section>
-              <section className="catering-details" aria-label="Dina uppgifter">
+              <section className="catering-details" aria-label="Dina uppgifter" ref={detailsRef}>
                 <h2 className="catering-step-title">3. Dina uppgifter</h2>
                 <div className="segmented" role="radiogroup" aria-label="Beställare">
                   <label className={form.customerType === 'private' ? 'on' : ''}>
@@ -436,18 +536,17 @@ export default function CateringBuilder() {
             </>
           )}
         </div>
-        <aside className="order-cart" ref={cartRef} aria-label="Kalkyl" aria-busy={quoting}>
-          <h2>Kalkyl{guests > 0 && ` · ${guests} gäster`}</h2>
-          {quote && split ? (
+        <aside className="order-cart" ref={setCart} aria-label="Kalkyl" aria-busy={quoting}>
+          {/* Rubriken och antalet är två textnoder: "Kalkyl · 30 gäster" i ett stycke blev "Calculus" i översättningen, ensamt "Kalkyl" blir "Estimate". */}
+          <h2>
+            <span>Kalkyl</span>
+            {guests > 0 && <span>{` · ${guests} gäster`}</span>}
+          </h2>
+          {quote ? (
             <>
               <ul className={`cart-list${quoting ? ' is-stale' : ''}`}>
-                {split.foodOre > 0 && <SumRow label="Mat" value={`ca ${kr(approxOre(split.foodOre))}`} />}
-                {split.drinkOre > 0 && <SumRow label="Dryck" value={`ca ${kr(approxOre(split.drinkOre))}`} />}
-                {quote.discount > 0 && (
-                  <SumRow
-                    label={['Rabatt', quote.tierName, `(-${quote.discountPercent} %)`].filter(Boolean).join(' ')}
-                    value={`ca -${kr(approxOre(quote.discount))}`}
-                  />
+                {quote.discountPercent > 0 && (
+                  <SumRow label={['Rabatt', quote.tierName].filter(Boolean).join(' ')} value={`-${quote.discountPercent} %`} />
                 )}
                 {delivery && (
                   <SumRow
@@ -462,13 +561,16 @@ export default function CateringBuilder() {
                 <span>ca {kr(approxOre(quote.total))}</span>
               </div>
               <p className="cart-note">
-                Varav moms{quote.vatRate ? ` ${quote.vatRate} %` : ''}: ca {kr(approxOre(quote.vat))}
+                {`Exkl. moms: ca ${kr(approxOre(quote.totalExVat ?? quote.total - quote.vat))}`}
+              </p>
+              <p className="cart-note">
+                {`Moms${quote.vatRate ? ` ${quote.vatRate} %` : ''}: ca ${kr(approxOre(quote.vat))}`}
               </p>
             </>
           ) : (
             !quoteError && (
               <p className="cart-empty" role="status">
-                {payload ? 'Räknar…' : `Fyll i antal gäster (minst ${minGuests}) och kryssa i vad du vill ha.`}
+                {payload ? 'Räknar…' : `Fyll i antal gäster (minst ${minGuests}) och välj vad du vill ha.`}
               </p>
             )
           )}
@@ -479,22 +581,36 @@ export default function CateringBuilder() {
           )}
           {nextTier && guests >= minGuests && (
             <p className="cart-note">
-              {nextTier.fromPortions - guests} gäster till ger {nextTier.discountPercent} % rabatt.
+              {`${nextTier.fromPortions - guests} gäster till ger ${nextTier.discountPercent} % rabatt.`}
             </p>
           )}
-          <p className="cart-note catering-estimate">Uppskattat pris. Mängden per rätt räknas ut åt dig, och priset är bindande först när offerten signerats.</p>
+          <p className="cart-note catering-estimate">Uppskattat pris. Mängden för varje maträtt räknas ut åt dig, och priset är bindande först när offerten signerats.</p>
           <label className="booking-check">
             <input type="checkbox" checked={form.accept} {...field('accept')} onChange={(e) => update('accept', e.target.checked)} />
             <span>Jag godkänner att restaurangen kontaktar mig om förfrågan.</span>
           </label>
           <MarketingConsent value={form.consent} onChange={(v) => update('consent', v)} />
-          <GuestDataNotice kind="catering" />
+          {/* Kort rad i stället för kitets långa text: hur uppgifterna används, hur länge de sparas och vem som ansvarar står i integritetspolicyn (en popup, LegalPopups). Två textnoder och en länk: en mening delad på flera noder översätts inte. */}
+          <p className="guest-notice">
+            Vill du veta hur vi använder dina kontaktuppgifter? <Link to="/integritetspolicy">Läs integritetspolicyn</Link>
+          </p>
           {message && (
             <p className="notice error" role="alert" id={ERROR_ID}>
               {message}
             </p>
           )}
-          <button type="submit" className={`btn-primary${busy ? ' is-busy' : ''}`} disabled={busy || selected === 0}>
+          {!complete && !message && missing && (
+            <p className="cb-missing" id={MISSING_ID}>
+              {`Nästa steg: ${missing.message}`}
+            </p>
+          )}
+          <button
+            type="submit"
+            className={`btn-primary${busy ? ' is-busy' : ''}${!complete && !busy ? ' is-incomplete' : ''}`}
+            disabled={busy}
+            aria-disabled={!complete && !busy ? true : undefined}
+            aria-describedby={!complete && !busy ? (message ? ERROR_ID : MISSING_ID) : undefined}
+          >
             {busy ? (
               <>
                 <span className="spinner" aria-hidden="true" />

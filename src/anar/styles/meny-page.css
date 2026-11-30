@@ -127,7 +127,6 @@
   background: rgba(255, 248, 242, 0.028);
   border: 1px solid rgba(255, 248, 242, 0.09);
   border-radius: 10px;
-  cursor: pointer;
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
@@ -151,7 +150,7 @@
   background: linear-gradient(145deg, rgba(214, 182, 120, 1) 0%, rgba(188, 152, 92, 0.98) 100%);
   border-color: rgba(201, 166, 107, 0.55);
   font-weight: 600;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
 }
 
 .meny-panel {
@@ -304,12 +303,11 @@
     padding: 0.75rem 1rem;
     text-align: start;
     font: inherit;
-    cursor: pointer;
     color: rgba(255, 248, 242, 0.96);
     background: rgba(255, 248, 242, 0.04);
     border: 1px solid rgba(201, 166, 107, 0.26);
     border-radius: 12px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+    box-shadow: none;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     transition:
@@ -384,7 +382,6 @@
   padding: 0;
   border: none;
   background: rgba(0, 0, 0, 0.55);
-  cursor: pointer;
 }
 
 .meny-sheet {
@@ -457,7 +454,6 @@
   background: rgba(255, 248, 242, 0.035);
   border: 1px solid rgba(255, 248, 242, 0.1);
   border-radius: 12px;
-  cursor: pointer;
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
@@ -489,7 +485,6 @@
   background: transparent;
   border: 1px solid rgba(255, 248, 242, 0.2);
   border-radius: 10px;
-  cursor: pointer;
 }
 
 .meny-sheet-close:hover {

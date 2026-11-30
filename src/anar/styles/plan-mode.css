@@ -1,0 +1,51 @@
+/* Valet i steg 3: "Automatiskt vald" eller "Välj bord själv" (src/anar/kitBridge/tableMode.ts). */
+
+.plan-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .plan-mode {
+    grid-template-columns: 1fr;
+  }
+}
+
+.plan-mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 18px;
+  border-radius: var(--r-lg);
+  text-align: start;
+  line-height: 1.25;
+}
+
+.plan-mode-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.plan-mode-sub {
+  font-size: 0.82rem;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+/* "Automatiskt vald": planen, förklaringen och listan göms, kvar blir valet, kitets egna meddelanden och
+   "Ditt val" med Bekräfta bord. Byter gästen tillbaka till "Välj bord själv" syns allt igen. */
+.booking-step[data-table-mode='any'] > .booking-step-fields > :not(.plan-mode):not(.booking-confirm-tables):not(.notice) {
+  display: none;
+}
+
+/* Det valda bordet i listan är grönt, som det valda bordet i planen (--seat-pick i kit.css). De lediga borden är guld. */
+.booking-table-list .filter-pill.active {
+  background: linear-gradient(180deg, #b4e8c6 0%, #6fc58b 52%, #3f9a63 100%);
+  color: #06210e;
+  /* Platt som alla knappar: bara toppens ljuskant, inget sken under. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}

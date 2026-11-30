@@ -51,9 +51,12 @@ export const STRINGS = {
   'a11y.home': 'Anar - startsida',
   'a11y.mobileNav': 'Mobilmeny',
   'a11y.closeMenu': 'Stäng meny',
+  'a11y.closeDialog': 'Stäng',
+  'a11y.closeOffer': 'Stäng erbjudandet',
   'a11y.closeOpeningHours': 'Stäng öppettider',
   'a11y.openMenu': 'Öppna meny',
   'a11y.preFooterNav': 'Snabblänkar och öppettider',
+  'a11y.footerPages': 'Mer om Anar',
 
   'hours.title': 'Öppettider',
   'hours.closed': 'Stängt',
@@ -76,7 +79,8 @@ export const STRINGS = {
   'orderBar.pickup': 'Beställ avhämtning',
 
   'footer.rights': 'Alla rättigheter förbehållna.',
-  'footer.credit': 'Denna hemsida är fullt utvecklad av',
+  // Meningen före bolagsnamnet (Footer.jsx lägger till namnet, som aldrig översätts).
+  'footer.credit': 'Designat av',
 
   'map.title': 'Hitta hit',
   'map.name': 'ANAR Restaurang & Bar',
@@ -226,12 +230,10 @@ export const STRINGS = {
   'parkering.introLogo': 'Anar-logotypen',
   'parkering.introEnd': ' markerar restaurangen, blå nål = parkering.',
   'parkering.mapH2': 'Karta',
-  'parkering.mapNoteBefore': 'Alla platser och ',
-  'parkering.mapNoteName': 'Anar',
-  'parkering.mapNoteAfter':
-    ' (Djurgårdsgatan 33A, 582 29 Linköping) visas som punkter. Klicka på en punkt för detaljer.',
+  // En enda mening i en enda textnod: delas den kring ett namn översätts delarna var för sig, och dåligt.
+  'parkering.mapNote': 'Alla parkeringar och Anar visas som punkter. Klicka på en punkt för detaljer.',
   'parkering.listH2': 'Platser och avstånd',
-  'parkering.spaces': 'platser',
+  'parkering.spaces': 'parkeringsplatser',
   'parkering.mapsLink': 'Visa på Google Maps',
 
   'kontakt.eyebrow': 'Hör av dig',

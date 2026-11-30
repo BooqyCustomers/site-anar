@@ -2,13 +2,12 @@
    (bordskartan, Uppgifter, Klart) och trycker ned sidan, så att "Hitta hit"
    alltid börjar under det. */
 
-/* Kortleken (GuestReviewCards.jsx) är smalare än kolumnen: det främre kortet
-   svingar runt högra hörnet (42 % av sin bredd åt höger, 58 px upp, 16 grader)
-   och ska synas hela vägen. Bredden lämnar plats för svingen, och kort plus
-   sving står centrerade i kolumnen. */
+/* Kortleken (GuestReviewCards.jsx): det främre kortet står centrerat under sin kolumn, på alla
+   bredder. Det är drygt hälften av kolumnen (61 %). Det främre kortet svingar runt högra hörnet
+   (högst 42 % av sin bredd åt höger, 58 px upp, 16 grader); svingen blir kortare ju smalare
+   kolumnen är, så att kortet aldrig lämnar kolumnen. */
 .guest-reviews {
-  --deck-swing-room: 2.25rem;
-  --deck-w: min(25rem, calc((100% - var(--deck-swing-room)) / 1.45));
+  --deck-w: min(25rem, 61%);
   width: 100%;
   box-sizing: border-box;
 }
@@ -27,13 +26,12 @@
   position: relative;
   display: grid;
   width: var(--deck-w);
-  margin-inline-start: max(0px, calc((100% - var(--deck-w) * 1.45 - var(--deck-swing-room)) / 2));
+  margin-inline: auto;
   padding-top: 2.6rem;
   padding-bottom: 0.35rem;
   overflow: visible;
   perspective: 1000px;
   transform-style: preserve-3d;
-  cursor: pointer;
 }
 
 .guest-reviews-stack > .guest-reviews-card {

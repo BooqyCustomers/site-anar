@@ -20,5 +20,14 @@
 @import './catering.css';
 @import './dish-photo.css';
 @import "./kit.css";
+@import './glass.css';
+@import './plan-labels.css';
+@import './plan-mode.css';
+@import './plan-lens.css';
+@import './plan-zoom.css';
+@import './plan-warning.css';
+@import './plan-text.css';
+@import './legal-dialog.css';
+@import './weekly-offer.css';
 @import './touch.css';
 @import './stable.css';

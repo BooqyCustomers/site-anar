@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useSite } from '@bookingsystemadvancedorg/site-kit';
-import { BooqyWordmark } from '../../shared/BooqyWordmark';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const ALLABOLAG_URL =
@@ -8,15 +7,19 @@ const ALLABOLAG_URL =
 
 export const DEVELOPER = 'IT Hjälparna Nordic AB';
 
-export default function Footer() {
+// Året räknas när sidan laddas (inte i varje ritning).
+const YEAR = new Date().getFullYear();
+
+/** children: det som ska stå överst i sidfoten (öppettider och länkar på mobil, MobilePreFooterNav). */
+export default function Footer({ children = null }) {
   const { t } = useLanguage();
   const { config } = useSite();
-  const year = new Date().getFullYear();
   // Bolagsnamn och organisationsnummer från Booqy (versaler som i designen).
   const legalName = (config.legal.legalName || config.tenant.name).toUpperCase();
 
   return (
     <footer className="site-footer">
+      {children}
       <div className="site-footer-main">
         <a
           className="site-footer-org"
@@ -34,7 +37,7 @@ export default function Footer() {
           )}
         </a>
         <p className="site-footer-rights">
-          © {year} <span translate="no">{legalName}</span>.{' '}
+          © {YEAR} <span translate="no">{legalName}</span>.{' '}
           <span>{t('footer.rights')}</span>
         </p>
         <div className="site-footer-credit-block">
@@ -56,17 +59,16 @@ export default function Footer() {
         </div>
       </div>
       <div className="site-footer-sub">
+        {/* På mobil står de i raden ovanför sidfoten (MobilePreFooterNav), så här döljs de där. */}
+        <nav className="site-footer-legal site-footer-pages" aria-label={t('a11y.footerPages')}>
+          <Link to="/historia">{t('nav.historia')}</Link>
+          <Link to="/kontakt">{t('nav.kontakt')}</Link>
+        </nav>
         <nav className="site-footer-legal" aria-label="Juridiskt">
           <Link to="/integritetspolicy">Integritetspolicy</Link>
           <Link to="/cookies">Cookies</Link>
           {config.tenant.features.reservations && <Link to="/bokningsvillkor">Bokningsvillkor</Link>}
         </nav>
-        <p className="site-footer-credit">
-          Drivs av{' '}
-          <span translate="no">
-            <BooqyWordmark className="site-footer-booqy" />
-          </span>
-        </p>
       </div>
     </footer>
   );

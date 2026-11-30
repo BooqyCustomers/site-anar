@@ -26,10 +26,14 @@
   --font: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --serif: 'Cormorant Garamond', Georgia, serif;
   --sans: var(--font);
-  --r-sm: 2px;
-  --r-md: 2px;
-  --r-lg: 2px;
-  --r-pill: 2px;
+  /* Liquid glass (glass.css): mjuka, runda former. Kitets pappersflik (tandad kant) är borta. */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+  --tooth-h: 0px;
+  --shadow: 0 18px 48px -14px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow-lg: var(--shadow);
   /* Bordsvalet i Anars färger: varmt grädde som andas = går att boka, fylld
      guld = ditt val, dämpat glödrött = bokat, nästan bortsuddat = fel storlek. */
   --seat-free: #e6d1a6;
@@ -39,11 +43,12 @@
   --seat-free-line: #c9a66b;
   --seat-free-side: #9a7d4c;
   --seat-glow: rgba(232, 190, 110, 0.6);
-  --seat-ring: #e8c98a;
-  --seat-pick: #c9a66b;
-  --seat-pick-line: #f0d9a8;
-  --seat-pick-side: #8a6834;
-  --seat-pick-ink: #1a0a0a;
+  /* Valt bord: grönt (guld är de lediga borden). Ringen är klickeffekten när bordet väljs. */
+  --seat-ring: #8fd6a7;
+  --seat-pick: #6fc58b;
+  --seat-pick-line: #c9f2d6;
+  --seat-pick-side: #2f7a4c;
+  --seat-pick-ink: #06210e;
   --seat-taken: #6b2925;
   --seat-taken-line: #b0574d;
   --seat-taken-side: #4a1c19;
@@ -103,7 +108,19 @@
   text-underline-offset: 0.15em;
 }
 
-.site-footer-booqy {
+/* "Drivs av Booqy" längst ned i panelen med kitets flöden */
+.kit-panel-credit {
+  margin: clamp(1.25rem, 3vw, 2rem) 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 245, 238, 0.1);
+  text-align: center;
+  font: 400 0.7rem / 1.35 'Outfit', sans-serif;
+  color: rgba(255, 245, 238, 0.55);
+}
+
+/* kitet sätter svg { display: block }; här ska märket stå på samma rad som texten */
+.kit-panel-booqy {
+  display: inline-block;
   vertical-align: middle;
   margin-inline-start: 0.2em;
 }
@@ -130,6 +147,41 @@
 
 .combo-option.is-selected {
   color: #e8d4b8;
+}
+
+/* Antal personer i bokningen: minus och plus räcker. Rullistans nedåtpil låg ovanpå
+   texten ("2 personer") och gav två sätt att göra samma sak bredvid varandra. Siffran
+   är kvar som rullista för tangentbord och skärmläsare, bara pilen är borta. */
+.party-stepper .combo-chevron {
+  display: none;
+}
+
+/* Bokningens 2D-plan ska rymmas i bredden, som 3D-planen, utan att man behöver scrolla i sidled. Kitet ger planen
+   en minsta bredd på 620 px och en rullningsruta under 700 px; bort med båda, så skalas planen ner. Borden går
+   också att välja med knapparna under planen. */
+.floor-wrap .floor-svg-frame {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .floor-wrap {
+    overflow-x: visible;
+  }
+}
+
+/* Planen är en bild som man drar i, inte en text. Kitet sätter ingen user-select på 3D-scenen, så bordsnumren,
+   platserna och hjälptexten blev markerade när man drog, och att dra från den markerade texten startar webbläsarens
+   egen textdragning (dragstart, sedan pointercancel): då stannade rotationen efter ett par grader och kom aldrig
+   igång igen. Utan markering finns ingen textdragning att starta, så vyn går att snurra hur länge man vill. Samma
+   sak för 2D-planens bordstexter. Bordens knappar och tangentbordsvalet påverkas inte. */
+.f3d-scene,
+.f3d-scene *,
+.floor-svg-frame,
+.floor-svg-frame * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 
 /* Flödets rubrik och stegrad i Anars panel (startsidan och flödessidorna).
@@ -306,4 +358,31 @@
 .meny-state-retry:hover {
   border-color: rgba(232, 212, 184, 0.9);
   background: rgba(40, 26, 18, 0.7);
+}
+
+/* Kalkylbrickan (catering) och varukorgen (beställ avhämtning) följer med vid scroll på dator. Den lägger sig
+   under headern när den syns och högst upp när headern är gömd (--header-h, Header.jsx); övergången gör att
+   den glider i stället för att hoppa. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .order-cart {
+    transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Röda texter. Kitets --ink-red (#9e1d26) är en mörkröd färg för dess ljusa pappersdesign. På Anars mörka sida var
+   kontrasten bara 2,4 till 1 (kravet för liten text är 4,5 till 1), och stämpeln ("Tack! Din förfrågan är skickad.",
+   "Bokat" och de andra statusarna) låg dessutom direkt på fotot bakom den halvgenomskinliga panelen. Stämpeln får en
+   mörk, nästan täckande botten och en ljusare röd (8,6 till 1 mot botten), lite större text och en mjuk skugga så att
+   den lyfter från bilden. Den gröna "Bokat"-varianten (.stamp-ok) behåller sin gröna färg (9,7 till 1) och får samma
+   botten. Klockan i bordshållningens sista två minuter ("Snart släpps bordet") var samma mörkröda text på mörk botten. */
+.booking-status {
+  padding: 5px 11px 4px;
+  font-size: 0.84rem;
+  color: #ff8a80;
+  background: rgba(22, 8, 8, 0.93);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.75);
+}
+
+.hold-banner.urgent .hold-clock {
+  color: #ff8a80;
 }

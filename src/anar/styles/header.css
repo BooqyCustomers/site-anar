@@ -1,18 +1,74 @@
+/* Headerns höjd (--header-h) sätts av Header.jsx; 0 tills dess. Kitets klistrade delar
+   (kalkylbrickan, bokningens banner) lägger sig under den. */
+:root {
+  --header-h: 0px;
+}
+
+/* Klistrad högst upp: den gömmer sig när man scrollar nedåt och kommer tillbaka när man scrollar uppåt
+   (useHideOnScroll). */
 .site-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 30;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease, border-color 0.25s ease;
   /* Layouten är vänster till höger även när sidan är arabiska eller persiska (html dir=rtl): hamburgaren ligger fysiskt till höger, som panelen. */
   direction: ltr;
   unicode-bidi: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  /* Figma 1440: gap 29, padding 28 48 */
-  gap: clamp(0.75rem, 2vw, 1.8125rem);
-  padding: clamp(1rem, 1.95vw, 1.75rem) clamp(1rem, 3.34vw, 3rem);
+  /* Figma 1440: gap 29, padding 28 48. Som variabler: headerFit.ts mäter dem (.site-header-probe) även i läget med menyknappen. */
+  --header-gap: clamp(0.75rem, 2vw, 1.8125rem);
+  --header-pad-x: clamp(1rem, 3.34vw, 3rem);
+  gap: var(--header-gap);
+  padding: clamp(1rem, 1.95vw, 1.75rem) var(--header-pad-x);
   border-bottom: 1px solid rgba(255, 245, 238, 0.12);
   backdrop-filter: blur(10px);
   background: rgba(6, 3, 3, 0.35);
+}
+
+/* Mått för headerFit.ts: bredd = sidomarginalen, höjd = kolumnavståndet i läget med länkarna i raden. */
+.site-header-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--header-pad-x);
+  height: var(--header-gap);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Länkarna när de inte får plats i raden (headerFit.ts, data-fit="1"): lyfta ur raden men kvar i sin
+   naturliga bredd, så att de går att mäta och bandet vet när de får plats igen. Mot bandets högra kant
+   och utåt vänster, så att de aldrig ger sidan en vågrät rullning. Osynliga, inert och dolda för skärmläsare;
+   panelen bakom menyknappen har samma länkar. */
+.site-header-off {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  width: max-content;
+  visibility: hidden !important;
+  pointer-events: none;
+}
+
+/* Gömd av scrollen, eller av den öppna sidomenyn: då åker hela headern uppåt och kommer tillbaka när menyn stängs. */
+.site-header--hidden,
+.site-header--menu-open {
+  transform: translateY(-100%);
+}
+
+/* Scrollad bort från toppen: headern ligger över innehållet och behöver en fyllning, på alla bredder. */
+.site-header.site-header--stuck {
+  background: rgba(8, 4, 4, 0.92);
+  border-bottom: 1px solid rgba(255, 245, 238, 0.12);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    transition: none;
+  }
 }
 
 /* Höger kolumn: länkarna och, längst till höger, språkväljaren (och menyknappen på telefon). */
@@ -50,7 +106,6 @@
   border: none;
   border-radius: 4px;
   background: rgba(255, 248, 242, 0.08);
-  cursor: pointer;
   transition: background 0.2s ease;
 }
 
@@ -94,7 +149,8 @@
 .mobile-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 18;
+  /* Över allt som klistrar sig i sidan (kitets kategorirad 20, beställningsraden 30, erbjudandefliken 40, headern 30). */
+  z-index: 44;
   background: rgba(0, 0, 0, 0.55);
   opacity: 0;
   visibility: hidden;
@@ -113,7 +169,7 @@
   /* Fysiskt höger (samma som hamburger) */
   right: 0;
   left: auto;
-  z-index: 20;
+  z-index: 46;
   width: min(18rem, 86vw);
   max-width: 100%;
   padding: calc(5.5rem + env(safe-area-inset-top, 0px)) max(1.25rem, env(safe-area-inset-right, 0px)) 1.5rem
@@ -129,6 +185,44 @@
 
 .mobile-drawer--open {
   transform: translateX(0);
+}
+
+/* Menyns egen stängknapp, på samma plats som menyknappen i headern, som är gömd medan menyn är öppen. */
+.mobile-drawer-close {
+  position: absolute;
+  top: calc(1.6875rem + env(safe-area-inset-top, 0px));
+  right: clamp(0.75rem, 3vw, 1.25rem);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  margin: 0;
+  color: rgba(255, 248, 242, 0.95);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: background 0.2s ease;
+}
+
+.mobile-drawer-close:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+}
+
+.mobile-drawer-close:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 2px;
+}
+
+/* Medan sidomenyn är öppen finns bara menyn: de klistrade raderna i sidan (kategorirad, beställningsrad,
+   hållningsbanner, menyfiltret) göms tills menyn stängs (kryssknappen, skuggfältet eller en länk). */
+html.nav-open .chip-rail,
+html.nav-open .order-mobile-bar,
+html.nav-open .hold-banner,
+html.nav-open .meny-filter,
+html.nav-open .offer-tab {
+  visibility: hidden;
 }
 
 .mobile-drawer-list {
@@ -175,7 +269,6 @@
   text-align: start;
   background: transparent;
   border: none;
-  cursor: pointer;
   padding: 0.75rem 0.5rem;
   border-radius: 4px;
   transition: background 0.2s ease, color 0.2s ease;
@@ -193,9 +286,11 @@
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  /* Alla länkar (och Öppettider-knappen) på samma linje på båda sidor om loggan.
-     Tätare än Figma (1,18vw) så att länkarna till höger ryms på en rad bredvid språkväljaren från 1366 px. */
+  /* Alla länkar (och Öppettider-knappen) på en linje på båda sidor om loggan, aldrig på två rader:
+     får de inte plats tar menyknappen över (headerFit.ts). Listan är lika bred som länkarna, så att
+     den går att mäta. Tätare än Figma (1,18vw). */
+  flex-wrap: nowrap;
+  width: max-content;
   align-items: center;
   gap: clamp(0.25rem, 0.8vw, 1.0625rem);
 }
@@ -205,8 +300,10 @@
   align-items: center;
 }
 
-.site-header-nav--left ul {
+.site-header-nav--left {
+  display: flex;
   justify-content: flex-end;
+  min-width: 0;
 }
 
 .site-header-nav--right ul {
@@ -225,6 +322,7 @@
   text-decoration: none;
   padding: 0.35rem;
   border-radius: 2px;
+  white-space: nowrap;
   transition: color 0.2s ease, background 0.2s ease;
 }
 
@@ -253,40 +351,34 @@
   display: block;
 }
 
-/* Under 1074px viewport: hamburger + sidomeny i stället för två nav-rader */
-@media (max-width: 1073px) {
-  .site-header {
-    /* Lika breda sidor: loggan står mitt i bandet även med språkväljaren till höger. */
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 0.5rem;
-    padding-left: clamp(0.75rem, 3vw, 1.25rem);
-    padding-right: clamp(0.75rem, 3vw, 1.25rem);
-    background: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border-bottom: none;
-    box-shadow: none;
-  }
+/* Länkarna får inte plats på en rad (mätt i headerFit.ts, alla språk och bredder): menyknapp och sidomeny.
+   :where() håller specificiteten som den gamla brytpunkten hade, så att t.ex. den klistrade bakgrunden vinner. */
+.site-header:where([data-fit='1']) {
+  /* Lika breda sidor: loggan står mitt i bandet även med språkväljaren till höger. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-left: clamp(0.75rem, 3vw, 1.25rem);
+  padding-right: clamp(0.75rem, 3vw, 1.25rem);
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
+}
 
-  .site-header-burger {
-    display: flex;
-  }
+:where(.site-header[data-fit='1']) .site-header-burger {
+  display: flex;
+}
 
-  .site-header-end {
-    justify-content: flex-end;
-  }
+:where(.site-header[data-fit='1']) .site-header-end {
+  justify-content: flex-end;
+}
 
-  .site-header-gutter {
-    display: block;
-    justify-self: start;
-  }
+:where(.site-header[data-fit='1']) .site-header-gutter {
+  display: block;
+  justify-self: start;
+}
 
-  .site-header-nav--left,
-  .site-header-nav--right {
-    display: none;
-  }
-
-  .site-header-brand {
-    justify-self: center;
-  }
+:where(.site-header[data-fit='1']) .site-header-brand {
+  justify-self: center;
 }
