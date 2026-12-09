@@ -1,11 +1,11 @@
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const menu = vi.hoisted(() => ({ categories: [] as { categoryId: string; name: string }[] }))
-vi.mock('@bookingsystemadvancedorg/site-kit', () => ({ useMenuList: () => ({ categories: menu.categories }) }))
+const menu = vi.hoisted(() => ({ categories: [] as { categoryId: string; name: string }[], loading: false }))
+vi.mock('@bookingsystemadvancedorg/site-kit', () => ({ useMenuList: () => ({ categories: menu.categories, loading: menu.loading }) }))
 
 import HideLunchFromOrder from './HideLunchFromOrder'
-import { hidingCss } from '../lib/orderCategoryCss'
+import { GIVE_UP_MS, PENDING_CSS, hidingCss } from '../lib/orderCategoryCss'
 
 /** Samma form som kitets beställsida (BestallPage): knappar i .chip-rail och en section per kategori i .order-menu. */
 function KitOrderMenu({ ids }: { ids: string[] }) {
@@ -32,6 +32,7 @@ const shown = (el: Element | null) => getComputedStyle(el as Element).display !=
 describe('HideLunchFromOrder', () => {
   beforeEach(() => {
     menu.categories = []
+    menu.loading = false
   })
 
   it('builds one rule per category for the section and the chip, matched on the id', () => {
@@ -86,5 +87,48 @@ describe('HideLunchFromOrder', () => {
     menu.categories = [{ categoryId: 'starters', name: 'Förrätter' }]
     const { container } = render(<HideLunchFromOrder />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('keeps the menu of the kit invisible but in place while our own menu answer is on its way, so the lunch section is never seen and then removed', () => {
+    menu.loading = true
+    const { container } = render(
+      <>
+        <KitOrderMenu ids={['lunch', 'starters']} />
+        <HideLunchFromOrder />
+      </>,
+    )
+    const style = container.querySelector('style[data-order-without-lunch]')
+    expect(style?.textContent).toBe(PENDING_CSS)
+    expect(style).toHaveAttribute('data-order-without-lunch', 'pending')
+    // `visibility` leaves the box where it is: nothing moves when the lunch section is hidden later
+    expect(PENDING_CSS).toContain('visibility:hidden')
+    expect(PENDING_CSS).not.toMatch(/display\s*:/)
+  })
+
+  it('swaps the waiting rule for the hiding rule as soon as the answer is in', () => {
+    menu.loading = true
+    menu.categories = [{ categoryId: 'lunch', name: 'Dagens lunch Buffe' }]
+    const { container, rerender } = render(<HideLunchFromOrder />)
+    expect(container.querySelector('style')?.textContent).toBe(PENDING_CSS)
+    menu.loading = false
+    rerender(<HideLunchFromOrder />)
+    const css = container.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('data-category="lunch"')
+    expect(css).not.toContain('visibility')
+  })
+
+  it('lets the menu show even if the answer never comes', () => {
+    vi.useFakeTimers()
+    try {
+      menu.loading = true
+      const { container } = render(<HideLunchFromOrder />)
+      expect(container.querySelector('style')?.textContent).toBe(PENDING_CSS)
+      act(() => {
+        vi.advanceTimersByTime(GIVE_UP_MS + 10)
+      })
+      expect(container.querySelector('style')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

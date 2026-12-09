@@ -201,4 +201,7 @@ export const STRINGS = {
   'bestall.openApp': 'Öppna i app',
   'catering.h1': 'Catering',
   'catering.status': 'Under utveckling',
+
+  'gift.title': 'Har du ett presentkort?',
+  'gift.note': 'Skriv koden här. Det som finns på kortet dras av när du betalar, resten betalar du med kort.',
 };

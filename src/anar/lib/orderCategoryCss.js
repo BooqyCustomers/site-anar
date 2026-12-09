@@ -17,3 +17,12 @@ export function hidingCss(categoryIds) {
     )
     .join('\n');
 }
+
+/**
+ * Medan menysvaret är på väg: kitets meny är osynlig men tar sin plats, så inget flyttar sig när sektionen för lunch sedan
+ * döljs (se HideLunchFromOrder).
+ */
+export const PENDING_CSS = '.order-menu{visibility:hidden}';
+
+/** Längst så här länge hålls menyn osynlig i väntan på vårt eget menysvar (ms): hänger anropet sig syns menyn ändå. */
+export const GIVE_UP_MS = 4000;

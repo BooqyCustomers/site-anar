@@ -14,6 +14,8 @@ import KontaktPage from './anar/pages/KontaktPage'
 import BestallHemPage from './anar/pages/BestallHemPage'
 import CateringPage from './anar/pages/CateringPage'
 import HideLunchFromOrder from './anar/components/HideLunchFromOrder'
+import EarlyGiftCard from './anar/components/EarlyGiftCard'
+import GiftCodeFormatting from './anar/components/GiftCodeFormatting'
 
 // Flödena hämtas först när gästen öppnar dem (Anars egna sidor och startsidan
 // är med från början); SiteLayout visar ett skelett under tiden.
@@ -90,7 +92,7 @@ function App() {
           {cateringLive && <Route path="catering" element={<CateringFlow />} />}
           <Route path="catering/:locationId/:requestId" element={<CateringRequest />} />
           {giftCards && <Route path="presentkort" element={<GiftCards />} />}
-          {giftCards && <Route path="presentkort/saldo" element={<GiftCardBalance />} />}
+          {giftCards && <Route path="presentkort/saldo" element={<><GiftCardBalance /><GiftCodeFormatting /></>} />}
           {queue && <Route path="ko" element={<Queue />} />}
           {events && <Route path="evenemang" element={<Events />} />}
           {events && <Route path="evenemang/:eventId" element={<EventDetail />} />}
@@ -117,6 +119,7 @@ function Bestall({ order, kassan }: { order: ReactNode; kassan: ReactNode }) {
     <>
       {order}
       <HideLunchFromOrder />
+      <EarlyGiftCard />
     </>
   )
 }
