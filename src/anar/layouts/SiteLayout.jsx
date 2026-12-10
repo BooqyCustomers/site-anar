@@ -25,6 +25,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { installBookingFlow } from '../kitBridge/bookingFlow';
 import { installChipRail } from '../kitBridge/chipRail';
 import { installConfirmBar } from '../kitBridge/confirmBar';
+import { installHoldGlide } from '../kitBridge/holdGlide';
 import { installLegalToc } from '../kitBridge/legalToc';
 import { installOfferToast } from '../kitBridge/offerToast';
 import { installPlanLabels } from '../kitBridge/planLabels';
@@ -73,6 +74,7 @@ export default function SiteLayout() {
       installPlanText(),
       installChipRail(),
       installConfirmBar(),
+      installHoldGlide(),
       installLegalToc(document, tocTitle.current),
       installOfferToast(),
     ];

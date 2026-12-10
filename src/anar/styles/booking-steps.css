@@ -10,6 +10,11 @@
    (z-index 5 mot 6) och får samma plats under raden, se längst ned. */
 .kit-panel:has(> form.booking) > .page-head {
   display: contents;
+  /* Ett element med `display: contents` har ingen ruta (alla mått är noll), så kitets egen rullning till sidhuvudet när bordet
+     hålls och i "Byt bord" (`glideTo(headRef, { block: 'start' })`) flyttade sidan bara 16 px och lämnade den nere vid
+     knappen "Fortsätt till kortgaranti". Marginalen på en tusendels pixel gör att kitet räknar en rullning på en tusendels pixel
+     och inte rör sidan (kitet tar annars 16 px när marginalen saknas); rullningen görs i stället av kitBridge/holdGlide.ts. */
+  scroll-margin-top: 0.001px;
 }
 
 /* Sidhuvudets luft (kitets padding på `.page-head`) flyttas till barnen när huvudet inte är en ruta längre. */

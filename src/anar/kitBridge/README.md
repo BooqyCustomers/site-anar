@@ -127,3 +127,21 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
   kit's own "Stäng" (`.offer-link-btn`, so the kit remembers that the code is taken) 8 s after it shows, unless keyboard focus is inside it (then it
   tries again every 2 s); the pointer is deliberately NOT a reason to wait: it stays over the card after the guest pressed "Skicka", and the
   confirmation then stayed for ever (found in a real browser).
+
+## Twelfth bridge: rolling after the hold, and back after "Byt bord" (`holdGlide.ts`)
+
+- `holdGlide.ts` (+ one rule in `booking-steps.css`): when a table is held the kit folds steps 1 to 3 and rolls to its page head (`headRef`,
+  `glideTo(headRef, { block: 'start' })`), and "Byt bord" does the same back. The booking's `.page-head` is `display: contents` since the step
+  row was made sticky (audit 2026-12-10, item 9), and an element with no box has all-zero measures, so the kit computed "roll 16 px up" and the
+  page stayed where it was, at the bottom of the form ("Fortsätt till kortgaranti"), with "Dina uppgifter" far above the screen (measured at
+  390 px: scrollY 1730 to 1713, found by the owner on a phone).
+- The kit's roll is made a no-op: `scroll-margin-top: 0.001px` on `.kit-panel:has(> form.booking) > .page-head` (the kit takes 16 px when the
+  margin is 0, and a thousandth of a pixel is below its 1 px limit, so it resolves at once and still moves focus to the "Dina uppgifter"
+  heading). `src/bookingStepsCss.test.ts` guards the rule. The bridge rolls to the heading "Boka bord" at the top of the panel with `lib/glide.ts`
+  (starts in the next tick, stops when the guest scrolls, no animation with reduced motion), so the heading, the step row, the hold banner and
+  "Dina uppgifter" show under each other in their natural places (the row is not stuck there, so nothing hides behind it or the sticky banner).
+- Only on a change: step 4 appears (the table starts to be held), or the guest pressed the button in `.hold-banner` within the last 3 s and step 4
+  went away. A hold that runs out moves nothing (the kit does not either). `landingOffset` puts the heading under the header when the header is
+  shown at the landing (rolling up, or landing within 80 px of the top) and near the top edge when it hides (rolling down): the same limits as
+  `useHideOnScroll`. It needs `form.booking`, `.kit-panel`, `.page-head > h1`, `.booking-step` with `.step-no` and `.hold-banner button`.
+  Remove it, with the rule, when the kit rolls to an element that has a box.

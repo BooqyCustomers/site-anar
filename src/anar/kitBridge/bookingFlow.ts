@@ -11,9 +11,10 @@
  * - Del 3 -> bordsdelen: ett klick på "Välj bord själv" rullar till planen. "Automatiskt vald" väljer ett bord (tableMode.ts)
  *   och kitet rullar själv vidare till "Bekräfta bord". Ett klick på en knapp rullar alltid, även en andra gång.
  *
- * Kitets egen rullning efter att ett bord valts (till "Bekräfta bord") och efter att bordet hållits (till "Dina uppgifter")
- * är orörd. Själva väntan och rullningen är lib/stepGuide.ts, densamma som cateringformuläret använder: bara steget gästen
- * just ändrat får flytta sidan, högst en gång, aldrig efter att gästen rullat själv.
+ * Kitets egen rullning efter att ett bord valts (till "Bekräfta bord") är orörd. Rullningen efter att bordet hållits (till
+ * "Dina uppgifter") och i "Byt bord" är det inte: den görs av holdGlide.ts, eftersom kitets inte når sitt mål. Själva
+ * väntan och rullningen är lib/stepGuide.ts, densamma som cateringformuläret använder: bara steget gästen just ändrat får
+ * flytta sidan, högst en gång, aldrig efter att gästen rullat själv.
  *
  * Delarna hittas på sitt nummer i rubriken (`.step-no`), inte på plats i listan, så att det står kvar om kitet lägger till
  * ett steg. Tas bort när kitet har en egen stegvis rullning.
@@ -31,8 +32,8 @@ export const MOVED_PX = 24
 
 const form = (): HTMLFormElement | null => document.querySelector<HTMLFormElement>('form.booking')
 
-/** Delen med ett visst nummer i rubriken (1 till 4). */
-function stepNumbered(n: string): HTMLElement | null {
+/** Delen med ett visst nummer i rubriken (1 till 4). Delas med holdGlide.ts. */
+export function stepNumbered(n: string): HTMLElement | null {
   // site-kit 0.8: varje del är en div.booking-step med rubriken h2.booking-step-title (förut ett fieldset med legend).
   for (const step of form()?.querySelectorAll<HTMLElement>(':scope > .booking-step') ?? []) {
     if (step.querySelector(':scope > .booking-step-title .step-no')?.textContent?.trim() === n) return step
