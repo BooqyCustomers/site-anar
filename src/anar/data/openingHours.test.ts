@@ -13,9 +13,9 @@ describe('opening hours from Booqy', () => {
     expect(restaurantRows(hours).find((r) => r.dayKey === 'monday')?.hours).toBe('11-14, 17-22')
   })
 
-  it("makes one row per weekday in Anar's order, with closed days marked", () => {
+  it('makes one row per weekday, Monday first and Sunday last, with closed days marked', () => {
     const rows = restaurantRows(hours)
-    expect(rows.map((r) => r.dayKey)).toEqual(['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
+    expect(rows.map((r) => r.dayKey)).toEqual(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
     expect(rows.find((r) => r.dayKey === 'saturday')).toEqual({ dayKey: 'saturday', hours: '12-23' })
     expect(rows.find((r) => r.dayKey === 'wednesday')).toEqual({ dayKey: 'wednesday', closed: true })
   })

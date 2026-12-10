@@ -1,0 +1,118 @@
+/*
+ * Kontrast, fält och knappar (ägaren 2026-12-10). Laddas efter glass.css och kit.css.
+ *
+ * - Fält: en synlig 1 px kant som är minst 3 till 1 mot ytan bakom (den var 0.18 vit, ca 1,5 till 1), en tydlig fokusring och
+ *   text på minst 16 px (iOS zoomar in på fält med mindre text; roten är 17 px).
+ * - Knappar i tre nivåer: primär (guld), sekundär (kantad, genomskinlig) och tertiär (länk). Kitets nyare knapp
+ *   .bq-btn--primary var grädd (presentkortets "Till betalning") och är nu samma guld som övriga primärknappar.
+ * - Presentkort: sidans inre kort tappar sin ruta, så att det blir högst två nivåer (panelen, och notisen i den).
+ */
+
+/* ---- Fält ---- */
+.booking-field input,
+.booking-field textarea,
+.booking-field select,
+.field input,
+.field textarea,
+.field select,
+.combo,
+.kontakt-form-input,
+.kontakt-form-select,
+.kontakt-form-textarea {
+  border-color: rgba(255, 245, 238, 0.55);
+}
+
+.booking-field input:not([type='checkbox']):not([type='radio']),
+.booking-field textarea,
+.booking-field select,
+.field input:not([type='checkbox']):not([type='radio']),
+.field textarea,
+.field select {
+  font-size: max(16px, 1rem);
+}
+
+.booking-field input:hover,
+.booking-field textarea:hover,
+.field input:hover,
+.field textarea:hover {
+  border-color: rgba(255, 245, 238, 0.8);
+}
+
+.booking-field input:focus-visible,
+.booking-field textarea:focus-visible,
+.booking-field select:focus-visible,
+.field input:focus-visible,
+.field textarea:focus-visible,
+.field select:focus-visible,
+.combo:focus-within,
+.kontakt-form-select:focus-within {
+  outline: 2px solid #e8d4b8;
+  outline-offset: 2px;
+  border-color: #e8d4b8;
+}
+
+/* ---- Knappar ---- */
+
+/* Primär: guld, mörk text (9 till 1). */
+.bq-btn--primary {
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.bq-btn--primary:hover:not(:disabled) {
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  filter: brightness(1.05);
+}
+
+.bq-btn--primary:disabled {
+  color: rgba(255, 245, 238, 0.8);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 245, 238, 0.35);
+}
+
+/* Sekundär: kantad och genomskinlig, ljus text. */
+.bq-btn--secondary,
+.btn-secondary,
+.order-bar-cta--secondary {
+  color: #f5e6d8;
+  background: transparent;
+  border: 1.5px solid rgba(201, 166, 107, 0.85);
+}
+
+.bq-btn--secondary:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
+.order-bar-cta--secondary:hover {
+  background: rgba(201, 166, 107, 0.14);
+  border-color: #e8d4b8;
+}
+
+/* Tertiär: en länk, understruken i guld. */
+.btn-link,
+.link-button,
+.bq-btn--ghost,
+.bq-btn--link {
+  color: #e8d4b8;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* En avstängd knapp ser avstängd ut men går att läsa (minst 3 till 1 mot ytan). */
+.cb-form .order-cart .btn-primary.is-incomplete {
+  color: rgba(255, 245, 238, 0.82);
+  border: 1px solid rgba(255, 245, 238, 0.35);
+}
+
+/* ---- Presentkort (kitets sidor /presentkort och /presentkort/saldo) ---- */
+.presentkort-page {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.presentkort-page .guest-notice {
+  background: rgba(255, 255, 255, 0.04);
+}

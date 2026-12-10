@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useLanguage as useKitLanguage } from '@bookingsystemadvancedorg/site-kit';
 import { defaultOgImage, siteOrigin } from '../config/site';
+import { routeFor } from '../config/seoRoutes';
 
 function ensureMeta(property, content) {
   if (typeof document === 'undefined') return;
@@ -26,18 +27,19 @@ function ensureMetaName(name, content) {
   el.setAttribute('content', content);
 }
 
-const ROUTES = [
-  { path: '/', titleKey: 'pageTitle.home', descKey: 'meta.desc.home' },
-  { path: '/meny', titleKey: 'pageTitle.meny', descKey: 'meta.desc.meny' },
-  { path: '/drinkmeny', titleKey: 'pageTitle.drinkmeny', descKey: 'meta.desc.drinkmeny' },
-  { path: '/dagens-lunch', titleKey: 'pageTitle.dagens', descKey: 'meta.desc.dagens' },
-  { path: '/kolgrill', titleKey: 'pageTitle.kolgrill', descKey: 'meta.desc.kolgrill' },
-  { path: '/historia', titleKey: 'pageTitle.historia', descKey: 'meta.desc.historia' },
-  { path: '/parkering', titleKey: 'pageTitle.parkering', descKey: 'meta.desc.parkering' },
-  { path: '/kontakt', titleKey: 'pageTitle.kontakt', descKey: 'meta.desc.kontakt' },
-  { path: '/bestall-hem', titleKey: 'pageTitle.bestall', descKey: 'meta.desc.bestall' },
-  { path: '/catering', titleKey: 'pageTitle.catering', descKey: 'meta.desc.catering' },
-];
+function setRobots(noindex) {
+  if (typeof document === 'undefined') return;
+  const existing = document.querySelector('meta[name="robots"][data-seo]');
+  if (!noindex) {
+    existing?.remove();
+    return;
+  }
+  const el = existing ?? document.createElement('meta');
+  el.setAttribute('name', 'robots');
+  el.setAttribute('content', 'noindex');
+  el.setAttribute('data-seo', '');
+  if (!existing) document.head.appendChild(el);
+}
 
 const OG_LOCALES = { sv: 'sv_SE', en: 'en_GB', es: 'es_ES', ar: 'ar_AR', fa: 'fa_IR' };
 
@@ -50,13 +52,14 @@ export default function Seo() {
   const kitLang = useKitLanguage().lang;
 
   useEffect(() => {
-    const route = ROUTES.find((r) => r.path === pathname) ?? ROUTES[0];
+    const route = routeFor(pathname);
     const title = t(route.titleKey);
     const description = t(route.descKey);
-    const url = `${siteOrigin()}${route.path === '/' ? '/' : route.path}`;
+    const url = `${siteOrigin()}${route.prefix || route.notFound ? pathname : route.path}`;
     const ogImage = defaultOgImage();
 
     document.title = title;
+    setRobots(Boolean(route.noindex));
     ensureMetaName('description', description);
 
     ensureMeta('og:type', 'website');

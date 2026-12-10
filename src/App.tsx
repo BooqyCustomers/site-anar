@@ -13,6 +13,7 @@ import HistoriaPage from './anar/pages/HistoriaPage'
 import KontaktPage from './anar/pages/KontaktPage'
 import BestallHemPage from './anar/pages/BestallHemPage'
 import CateringPage from './anar/pages/CateringPage'
+import NotFoundPage from './anar/pages/NotFoundPage'
 import HideLunchFromOrder from './anar/components/HideLunchFromOrder'
 import EarlyGiftCard from './anar/components/EarlyGiftCard'
 import GiftCodeFormatting from './anar/components/GiftCodeFormatting'
@@ -101,7 +102,7 @@ function App() {
           <Route path="integritetspolicy" element={<PrivacyPolicy />} />
           <Route path="cookies" element={<CookiePolicy />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

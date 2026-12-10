@@ -7,8 +7,8 @@
  * dayKey översätts i UI.
  */
 
-/** Anars ordning på veckan i listorna (lördag först). */
-export const DAY_ORDER = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+/** Veckan i listorna: måndag först, söndag sist (ägaren 2026-12-10; den började tidigare på lördag). Tiderna ändras inte. */
+export const DAY_ORDER = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
 const minutes = (time) => {
   const [h, m] = time.split(':').map(Number);

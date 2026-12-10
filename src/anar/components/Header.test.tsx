@@ -124,8 +124,9 @@ describe('Header fit', () => {
     expect(burger()).toHaveAttribute('inert')
     expect(within(header()).getByRole('link', { name: 'Catering' })).toBeInTheDocument()
     expect(within(header()).getByRole('button', { name: 'Öppettider' })).toBeInTheDocument()
-    // inte i navet (ägaren 2026-11-30): Drinkmeny finns under Meny
-    expect(within(header()).queryByRole('link', { name: 'Drinkmeny', hidden: true })).not.toBeInTheDocument()
+    // Drinkmeny ligger under "Mer" (granskningen 2026-12-10, punkt 20; ägaren hade den utanför navet 2026-11-30), inte som egen länk i raden
+    expect(within(header()).getByRole('button', { name: 'Mer' })).toBeInTheDocument()
+    expect(within(header()).getByRole('link', { name: 'Drinkmeny', hidden: true }).closest('.site-header-more-list')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Öppna meny' })).not.toBeInTheDocument()
   })
 

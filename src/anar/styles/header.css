@@ -222,7 +222,8 @@ html.nav-open .order-mobile-bar,
 html.nav-open .hold-banner,
 html.nav-open .meny-filter,
 html.nav-open .offer-tab,
-html.nav-open aside.offer-card[data-offer-collapsed] {
+html.nav-open aside.offer-card[data-offer-collapsed],
+html.nav-open aside.offer-card[data-offer-toast] {
   visibility: hidden;
 }
 
@@ -389,4 +390,56 @@ html.nav-open aside.offer-card[data-offer-collapsed] {
 
 :where(.site-header[data-fit='1']) .site-header-brand {
   justify-self: center;
+}
+
+/* Telefon: en lägre header (ägaren 2026-12-10), loggan 52 px i stället för 64 och mindre luft över och under. */
+@media (max-width: 639px) {
+  .site-header:where([data-fit='1']) {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .site-header-brand img {
+    width: 52px;
+  }
+}
+
+/* "Mer" i raden på dator (MoreMenu.jsx): listan är en liten glasruta under knappen. */
+.site-header-more-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  min-width: 11rem;
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  background: linear-gradient(160deg, rgba(42, 30, 25, 0.98) 0%, rgba(20, 13, 11, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.8);
+}
+
+.site-header-nav .site-header-more-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: max-content;
+}
+
+.site-header-nav .site-header-more-list[hidden] {
+  display: none;
+}
+
+.site-header-more-list li {
+  display: block;
+}
+
+.site-header-nav .site-header-more-list a {
+  display: block;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
 }

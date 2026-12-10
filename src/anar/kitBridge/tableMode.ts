@@ -15,12 +15,15 @@
  * sällskap på två inte får ett bord för åtta); finns flera lika bra väljs ett slumpmässigt. Antal platser kommer från
  * planritningen i backenden (bordets id finns i knappens `data-option`), inte från knappens text, som kitet översätter.
  *
+ * Listan under planen (en knapp per bord) kommer från kitet i backendens ordning, som ser slumpmässig ut ("Bord 2, Bord 1,
+ * Bord 4"). Den sorteras efter bordets nummer med CSS `order` (`sortTableChips`), utan att flytta något i kitets träd.
+ *
  * Gästens val kommer ihåg tills sidan laddas om (inget sparas i webbläsaren). Byter gästen dag, tid eller sällskap
  * nollställer kitet bordsvalet, och i läget "Automatiskt vald" väljs ett nytt bord direkt.
  *
  * Tas bort när kitet har ett eget val för "valfritt bord".
  */
-import { loadLayout, seatsByTable } from './layoutData'
+import { loadLayout, seatsByTable, tableLabels } from './layoutData'
 
 export type TableMode = 'self' | 'any'
 
@@ -95,6 +98,31 @@ function buildSwitch(): HTMLElement {
     group.appendChild(button)
   }
   return group
+}
+
+/** Jämför två bordsetiketter: siffrorna som tal ("2" före "10"), etiketter utan siffror efter dem, sedan alfabetiskt. */
+export function compareLabels(a: string, b: string): number {
+  const na = Number.parseInt(a.replace(/\D/g, ''), 10)
+  const nb = Number.parseInt(b.replace(/\D/g, ''), 10)
+  const hasA = Number.isFinite(na)
+  const hasB = Number.isFinite(nb)
+  if (hasA && hasB && na !== nb) return na - nb
+  if (hasA !== hasB) return hasA ? -1 : 1
+  return a.localeCompare(b, 'sv', { numeric: true })
+}
+
+/**
+ * Lägger knapparna i listan i ordning efter bordets nummer, utan att flytta dem i trädet (kitet ritar om dem): CSS `order`
+ * på varje knapp. En kombination av bord sorteras efter sitt första bord. Känns inget bord igen lämnas knappen där den är.
+ */
+export function sortTableChips(list: Element, labels: ReadonlyMap<string, string>): void {
+  const chips = candidatesOf(list)
+  const key = (c: Candidate) => labels.get(c.ids[0]) ?? ''
+  const sorted = [...chips].sort((a, b) => compareLabels(key(a), key(b)))
+  sorted.forEach((c, index) => {
+    const wanted = String(index)
+    if (c.chip.style.order !== wanted) c.chip.style.order = wanted
+  })
 }
 
 /** Tidigast när nästa automatiska val får göras (skyddar mot att välja två gånger medan kitet ritar om). */
@@ -179,6 +207,7 @@ export function installTableMode(locationId: string, onChoose?: (chosen: TableMo
   let frame = 0
   let timer = 0
   let seats: ReadonlyMap<string, number> | null = null
+  let labels: ReadonlyMap<string, string> = new Map()
   let loading = false
 
   const schedule = () => {
@@ -191,9 +220,11 @@ export function installTableMode(locationId: string, onChoose?: (chosen: TableMo
       loading = true
       void loadLayout(locationId).then((layout) => {
         seats = layout ? seatsByTable(layout) : new Map()
+        labels = layout ? tableLabels(layout) : new Map()
         schedule()
       })
     }
+    if (labels.size > 0) for (const list of document.querySelectorAll(LIST)) sortTableChips(list, labels)
     if (syncTableMode(seats) && !timer) {
       timer = window.setTimeout(() => {
         timer = 0

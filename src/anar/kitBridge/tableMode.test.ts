@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chooseCandidate, getTableMode, installTableMode, resetTableMode, setTableMode, syncTableMode } from './tableMode'
+import { chooseCandidate, compareLabels, getTableMode, installTableMode, resetTableMode, setTableMode, sortTableChips, syncTableMode } from './tableMode'
 import type { Candidate } from './tableMode'
 
 const chip = () => document.createElement('button')
@@ -216,5 +216,39 @@ describe('clicks', () => {
     stop = installTableMode('loc')
     press(fs.querySelector('[data-option]')!)
     expect(getTableMode()).toBe('any')
+  })
+})
+
+describe('the list of tables is in the order of the table numbers', () => {
+  const labels = new Map([
+    ['t1', '1'],
+    ['t2', '2'],
+    ['t3', '3'],
+    ['t10', '10'],
+    ['tw', 'Fönsterbordet'],
+  ])
+
+  it('compares numbers as numbers, labels without a digit last', () => {
+    expect(['10', '2', 'Fönsterbordet', '1'].sort(compareLabels)).toEqual(['1', '2', '10', 'Fönsterbordet'])
+    expect(compareLabels('Bord 2', 'Bord 10')).toBeLessThan(0)
+  })
+
+  it('puts a CSS order on every button and leaves the buttons where the kit drew them', () => {
+    const fs = step([{ id: 't3' }, { id: 't10' }, { id: 't1' }, { id: 'tw' }, { id: 't2' }])
+    const list = fs.querySelector('.booking-table-list')!
+    const before = [...list.children]
+    sortTableChips(list, labels)
+    const orderOf = (id: string) => Number((list.querySelector(`[data-option="${id}"]`) as HTMLElement).style.order)
+    expect(['t1', 't2', 't3', 't10', 'tw'].map(orderOf)).toEqual([0, 1, 2, 3, 4])
+    expect([...list.children]).toEqual(before)
+  })
+
+  it('sorts a combination of tables by its first table, and does not fail on tables it does not know', () => {
+    const fs = step([{ id: 't3+t10' }, { id: 'unknown' }, { id: 't1+t2' }])
+    const list = fs.querySelector('.booking-table-list')!
+    sortTableChips(list, labels)
+    const orderOf = (id: string) => Number((list.querySelector(`[data-option="${id}"]`) as HTMLElement).style.order)
+    expect(orderOf('t1+t2')).toBeLessThan(orderOf('t3+t10'))
+    expect(orderOf('unknown')).toBe(2)
   })
 })

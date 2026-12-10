@@ -6,9 +6,23 @@
    (går inte att boka) hade texten halvgenomskinlig, 5,4 till 1 i kontrast; nu full styrka. */
 
 .floor-svg {
-  --plan-lab: max(0.5px, calc(15px / var(--plan-k, 40)));
-  --plan-sea: max(0.27px, calc(11px / var(--plan-k, 40)));
+  --plan-lab: max(0.5px, calc(15px / var(--plan-k, 40) / var(--plan-grow, 1)));
+  --plan-sea: max(0.27px, calc(11px / var(--plan-k, 40) / var(--plan-grow, 1)));
   --plan-gap: calc(var(--plan-sea) * 0.12);
+}
+
+/* Bord i 2D-planen på en liten skärm (granskningen 2026-12-10, punkt 12): en meter är bara 16 px på en telefon, så ett
+   bord för två var 16 px och texten (som har en minsta storlek, se ovan) större än bordet. Bordet med stolar, rörelseeffekt
+   och klickyta växer därför runt sin egen mitt så att en meter blir minst 26 px, högst 1,45 gånger så stort. På en bredare
+   plan (26 px per meter eller mer) växer ingenting. Texten delas med växten så att den håller sin minsta skärmstorlek. */
+.floor-svg {
+  --plan-grow: min(1.45, max(1, calc(26 / var(--plan-k, 40))));
+}
+
+.floor-svg-pick {
+  scale: var(--plan-grow, 1);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 /* Numret och platserna bildar ett block mitt på bordet: kitet sätter dem 0,12 över och 0,22 under mitten, vilket bara
@@ -115,4 +129,23 @@
 .f3d-table:not(.is-free):not(.is-selected) .f3d-table-label,
 .f3d-table:not(.is-free):not(.is-selected) .f3d-table-seats {
   color: #f6ece9;
+}
+
+/* Teckenförklaringen under planen (granskningen 2026-12-10, punkt 12): rutorna för "Spärrat" och "Fel storlek" var nästan
+   osynliga mot kortet (streckad kant i #6b5c50 med 70 procent täckning, ca 2 till 1). Nu full styrka och 2 px kant, och
+   kanten för "Fel storlek" är ljusare (--seat-unfit-line i kit.css, samma färg som de bokningsbara borden i planen
+   har som streckad kant), så att varje ruta syns mot kortet med minst 3 till 1. */
+.floor-legend-swatch {
+  width: 20px;
+  height: 16px;
+}
+
+.floor-legend-swatch.is-blocked,
+.floor-legend-swatch.is-unfit {
+  opacity: 1;
+  outline-width: 2px;
+}
+
+.floor-legend-swatch.is-blocked {
+  outline-color: #e08a80;
 }

@@ -18,3 +18,79 @@
     min-height: calc(100svh - 480px);
   }
 }
+
+/* Kategorinamnen börjar med stor bokstav (granskningen 2026-12-10, punkt 23): restaurangen skriver "veckans erbjudande"
+   med liten bokstav i Booqy Admin, och kitet visar namnet som det står. CSS gör bara om första bokstaven. En kategorilänk
+   är en flex-ruta hos kitet, och ::first-letter gäller inte i en flex-ruta (texten ligger i ett anonymt flex-barn), så
+   länken blir ett vanligt block med radhöjden som höjd (44 px, samma som förut, ett tryckmål) och siffran bredvid. */
+.order-menu .chip-rail .chip {
+  display: block;
+  line-height: 44px;
+  white-space: nowrap;
+}
+
+.order-menu .chip-rail .chip .chip-count {
+  display: inline-block;
+  margin-inline-start: 8px;
+  line-height: 1;
+}
+
+.order-menu .chip-rail .chip::first-letter,
+.order-menu .menu-section-title::first-letter {
+  text-transform: uppercase;
+}
+
+/* Rätterna: priset i en egen kolumn till höger, i höjd med namnet, och plusknappen under det (samma upplägg som på
+   Meny, MenyCategoryPage.jsx). Kitet har namn, beskrivning, allergener och pris under varandra i textkolumnen och
+   knappen längst ut; textkolumnen blir här "genomskinlig" (display: contents) så att varje del kan få sin plats i rutnätet. */
+.order-menu .dish--order {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 14px;
+  row-gap: 0;
+}
+
+.order-menu .dish--order .plate {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  align-self: start;
+}
+
+.order-menu .dish--order .dish-text {
+  display: contents;
+}
+
+.order-menu .dish--order .dish-text > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.order-menu .dish--order .dish-name {
+  grid-row: 1;
+}
+
+.order-menu .dish--order .dish-desc {
+  grid-row: 2;
+}
+
+.order-menu .dish--order .dish-allergens {
+  grid-row: 3;
+}
+
+.order-menu .dish--order .dish-price {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.order-menu .dish--order .dish-action {
+  grid-column: 3;
+  grid-row: 2 / span 3;
+  justify-self: end;
+  align-self: end;
+  margin-top: 0.5rem;
+}

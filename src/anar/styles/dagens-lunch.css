@@ -113,12 +113,23 @@
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(201, 166, 107, 0.4), transparent);
-  min-width: 1.25rem;
+  min-width: 0.5rem;
+}
+
+@media (max-width: 400px) {
+  .dagens-included {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
 }
 
 .dagens-included-text {
   margin: 0;
-  flex-shrink: 0;
+  /* Får krympa och brytas (granskningen 2026-12-10, punkt 24): med flex-shrink 0 och 22 rem som mest stack raden ut ur
+     rutan på 320 px och sidan fick sidled rullning. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   max-width: 22rem;
   text-align: center;
   font-family: 'Cormorant Garamond', Georgia, serif;
@@ -256,5 +267,16 @@
 
   .dagens-panel-sub {
     margin-top: 0.1rem;
+  }
+}
+
+/* Stor skärm (granskningen 2026-12-10, punkt 25): bredare kolumn och lite större text från 1280 px. */
+@media (min-width: 1280px) {
+  .dagens {
+    max-width: min(56rem, 100%);
+  }
+
+  .dagens-dish-title {
+    font-size: 1.15rem;
   }
 }

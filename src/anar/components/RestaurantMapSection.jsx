@@ -55,6 +55,9 @@ export default function RestaurantMapSection() {
               className="home-map-iframe"
               src={MAPS_EMBED}
               referrerPolicy="no-referrer"
+              loading="lazy"
+              width={1280}
+              height={549}
             />
           ) : (
             <div className="home-map-idle">

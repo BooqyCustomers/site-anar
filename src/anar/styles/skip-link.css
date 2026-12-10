@@ -1,0 +1,29 @@
+/* "Hoppa till innehållet" (SkipLink.jsx): utanför bild tills den får fokus, då en guldknapp längst upp till vänster, över allt
+   annat (välkomsterbjudandets ruta ligger på 70). */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.75rem 1.1rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a0a0a;
+  text-decoration: none;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
+}
+
+/* Sidans <main> får fokus av länken: ingen ram runt hela sidan. */
+main:focus {
+  outline: none;
+}

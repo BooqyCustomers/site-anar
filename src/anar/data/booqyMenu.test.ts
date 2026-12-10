@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { descriptionParts, isLunchCategory, lunchTitle, pageOfCategory, priceText, sectionsForPage, varietyList } from './booqyMenu'
+import { descriptionParts, isLunchCategory, lunchTitle, pageOfCategory, priceText, sectionsForPage, upperFirst, varietyList } from './booqyMenu'
 
 const item = (over: Record<string, unknown> = {}) => ({
   menuItemId: 'x',
@@ -65,5 +65,14 @@ describe('booqyMenu', () => {
 
     expect(sectionsForPage(all, 'drink').map((s: { name: string }) => s.name)).toEqual(['Drycker', 'Traditionella drycker', 'Rött vin'])
     expect(sectionsForPage(all, 'meny').map((s: { name: string }) => s.name)).toEqual(['Förrätter', 'Drycker', 'Traditionella drycker'])
+  })
+
+  it('writes a category name with a capital first letter for display, and leaves the rest as the restaurant wrote it', () => {
+    expect(upperFirst('veckans erbjudande')).toBe('Veckans erbjudande')
+    expect(upperFirst('kebab')).toBe('Kebab')
+    expect(upperFirst('Varmrätter')).toBe('Varmrätter')
+    expect(upperFirst('ägg & bacon')).toBe('Ägg & bacon')
+    expect(upperFirst('')).toBe('')
+    expect(upperFirst(undefined)).toBe('')
   })
 })

@@ -44,7 +44,7 @@ export default function BestallHemPage() {
 
         <div className="bestall-hem-card bestall-hem-card--foodora">
           <span className="bestall-hem-card-logo-wrap bestall-hem-card-logo-wrap--foodora">
-            <img src={foodoraImg} alt="" className="bestall-hem-card-img" width={160} height={160} />
+            <img src={foodoraImg} alt="" className="bestall-hem-card-img" width={160} height={160} loading="lazy" decoding="async" />
           </span>
           <span className="bestall-hem-card-label" translate="no">foodora</span>
           <div className="bestall-hem-card-actions">

@@ -1,0 +1,86 @@
+/* Felsidan (NotFoundPage.jsx): en glasruta mitt i sidan med rubrik, en rad text och tre vägar vidare. Stilen följer Anars
+   övriga sidor (glass.css-recept via panelens variabler), rubriken är Cormorant och resten Outfit. */
+.not-found {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 2rem 1rem 3rem;
+}
+
+.not-found-panel {
+  box-sizing: border-box;
+  width: min(34rem, 100%);
+  padding: 2.25rem 1.5rem 2rem;
+  text-align: center;
+  color: var(--ink, #fff8f2);
+  background: linear-gradient(160deg, rgba(42, 30, 25, 0.94) 0%, rgba(20, 13, 11, 0.96) 100%);
+  border: 1px solid var(--glass-1-line, rgba(255, 245, 238, 0.2));
+  border-radius: var(--glass-radius-lg, 22px);
+}
+
+.not-found-code {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1;
+  color: #c9a66b;
+}
+
+.not-found-title {
+  margin: 0.5rem 0 0.75rem;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 600;
+}
+
+.not-found-text {
+  margin: 0 auto 1.5rem;
+  max-width: 26rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(255, 245, 238, 0.9);
+}
+
+.not-found-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.not-found-primary,
+.not-found-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.not-found-primary {
+  padding: 0.6rem 1.6rem;
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
+.not-found-link {
+  padding: 0.4rem 0.5rem;
+  color: #e8d4b8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.not-found-primary:focus-visible,
+.not-found-link:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
+}

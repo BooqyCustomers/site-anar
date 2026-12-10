@@ -91,6 +91,8 @@ export default function DishPhotoZoom({ item, name, describedBy }: { item: Photo
           className="dish-photo"
           src={src}
           alt=""
+          width={144}
+          height={108}
           loading="lazy"
           decoding="async"
           style={{ ['--dish-photo-position' as string]: menuImagePosition(item.imageFocus) }}

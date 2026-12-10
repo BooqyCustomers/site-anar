@@ -95,6 +95,49 @@ describe('App on SiteProvider', () => {
     }
   })
 
+  it('has a button system: booking is the primary (gold) button and Beställ mat the secondary (outline) one, and the order pages swap them', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const cfg = siteConfig({ features: { reservations: true, ordering: true } })
+    cfg.locations[0] = { ...cfg.locations[0], ordering: { pickup: true, prepMinutes: 20 } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(cfg) : json({ items: [] }))))
+    const link = (name: string) => within(screen.getByRole('region', { name: 'Beställ och boka' })).getByRole('link', { name })
+
+    // startsidan är bokningen: bara Beställ mat, sekundär
+    let view = renderSite('/')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(link('Beställ mat')).toHaveClass('order-bar-cta--secondary')
+    expect(screen.getByRole('region', { name: 'Beställ och boka' })).not.toHaveClass('order-bar--sub')
+    view.unmount()
+
+    // en undersida: Boka bord är primär (inte sekundär), Beställ mat sekundär; raden är den kompakta
+    view = renderSite('/meny')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(link('Boka bord')).not.toHaveClass('order-bar-cta--secondary')
+    expect(link('Beställ mat')).toHaveClass('order-bar-cta--secondary')
+    expect(screen.getByRole('region', { name: 'Beställ och boka' })).toHaveClass('order-bar--sub')
+    view.unmount()
+
+    // beställningssidorna: beställningen är det man gör, så Boka bord blir sekundär
+    renderSite('/bestall')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(link('Boka bord')).toHaveClass('order-bar-cta--secondary')
+    expect(screen.getByRole('region', { name: 'Beställ och boka' })).toHaveClass('order-bar--order-page')
+  })
+
+  it('shows the 404 page, not the start page, for an address that does not exist, and has the skip link first in the page', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : json({ items: [] }))))
+
+    renderSite('/finns-inte-alls')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sidan finns inte' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Till startsidan' })).toHaveAttribute('href', '/')
+    // den första länken i sidan är "Hoppa till innehållet", före headerns länkar
+    const first = document.querySelector('a, button') as HTMLElement
+    expect(first).toHaveTextContent('Hoppa till innehållet')
+    expect(document.title).toBe('Sidan finns inte - ANAR Restaurang & Bar')
+  })
+
   it('goes straight to Beställ hem when the plan has no pickup, and then there is nothing to choose between', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig({ features: { reservations: true, ordering: false } })) : json({ items: [] }))))
@@ -230,7 +273,7 @@ describe('App on SiteProvider', () => {
     expect(eventCalls(on)).toHaveLength(1)
   })
 
-  it('has no Kö and no Drinkmeny in the header nav, even when the plan has the queue on', async () => {
+  it('has no Kö in the header nav, even when the plan has the queue on, and Drinkmeny under "Mer"', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { giftCards: true, events: true, waitlist: true } })
     cfg.locations[0] = { ...cfg.locations[0], waitlist: { publicJoin: true } } as (typeof cfg.locations)[0]
@@ -242,9 +285,13 @@ describe('App on SiteProvider', () => {
     const header = screen.getByRole('banner', { hidden: true })
     const drawer = document.getElementById('mobile-drawer') as HTMLElement
     await within(header).findByRole('link', { name: 'Evenemang', hidden: true })
-    for (const name of ['Kö', 'Drinkmeny']) {
-      expect(within(header).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
-      expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+    expect(within(header).queryByRole('link', { name: 'Kö', hidden: true })).not.toBeInTheDocument()
+    expect(within(drawer).queryByRole('link', { name: 'Kö', hidden: true })).not.toBeInTheDocument()
+    // Drinkmeny, Vår historia och Kontakt ligger under "Mer" i raden (granskningen 2026-12-10, punkt 20) och i telefonmenyn
+    for (const name of ['Drinkmeny', 'Vår historia', 'Kontakt']) {
+      const inRow = within(header).getByRole('link', { name, hidden: true })
+      expect(inRow.closest('.site-header-more-list')).not.toBeNull()
+      expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
     }
     // det som är kvar finns i både raden och panelen
     for (const name of ['Meny', 'Lunch buffe', 'Catering', 'Presentkort', 'Evenemang', 'Parkering']) {
@@ -339,7 +386,7 @@ describe('App on SiteProvider', () => {
     expect(html).not.toHaveClass('nav-open')
   })
 
-  it('has Vår historia and Kontakt in the footer, not in the header or the phone menu, and says who designed the site', async () => {
+  it('has Vår historia and Kontakt in the footer and under "Mer" in the header and the phone menu, and says who designed the site', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : json({ items: [] }))))
 
@@ -348,12 +395,14 @@ describe('App on SiteProvider', () => {
     await screen.findAllByRole('link', { name: 'Meny' })
     const header = screen.getByRole('banner')
     expect(within(header).getByRole('link', { name: 'Parkering', hidden: true })).toBeInTheDocument()
-    expect(within(header).queryByRole('link', { name: 'Vår historia', hidden: true })).not.toBeInTheDocument()
-    expect(within(header).queryByRole('link', { name: 'Kontakt', hidden: true })).not.toBeInTheDocument()
+    // under "Mer" (MoreMenu.jsx): i raden i en lista som är gömd tills gästen öppnar den
+    for (const name of ['Vår historia', 'Kontakt']) {
+      expect(within(header).getByRole('link', { name, hidden: true }).closest('.site-header-more-list')).toHaveAttribute('hidden')
+    }
     const drawer = [...document.querySelectorAll('#mobile-drawer a')].map((a) => a.textContent)
     expect(drawer).toContain('Parkering')
-    expect(drawer).not.toContain('Vår historia')
-    expect(drawer).not.toContain('Kontakt')
+    expect(drawer).toContain('Vår historia')
+    expect(drawer).toContain('Kontakt')
 
     const footer = screen.getByRole('contentinfo')
     // Sidfoten har länkarna två gånger: på mobil i blocket överst (öppettider och länkar), på dator i raden längst ned.

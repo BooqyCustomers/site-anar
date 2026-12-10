@@ -117,3 +117,38 @@
   outline: 2px solid #f5e6d8;
   outline-offset: 2px;
 }
+
+/* Telefon (ägaren 2026-12-10): raden ovanför innehållet är kompakt. På undersidor visas bara Boka bord (och på
+   beställningssidorna bara valet Avhämtning/Leverans); Beställ mat finns först i telefonmenyn. Startsidan behåller Beställ mat,
+   för där finns ingen annan väg till menyn. */
+@media (max-width: 639px) {
+  .order-bar {
+    padding: 0.5rem 1rem 0.6rem;
+  }
+
+  .order-bar-cta {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.55rem 1.6rem;
+    font-size: 1.1rem;
+  }
+
+  .order-bar--sub .order-bar-cta--order,
+  .order-bar--order-page .order-bar-cta--book {
+    display: none;
+  }
+}
+
+/* 320 px: valet Avhämtning / Leverans fick 1 px sidled rullning (322 px bred kapsel i en 320 px bred sida). Mindre spärrning
+   och luft i valen, så ryms det (på 360 px och uppåt syns ingen skillnad). */
+@media (max-width: 359px) {
+  .order-bar-switch {
+    max-width: 100%;
+  }
+
+  .order-bar-switch-option {
+    padding-inline: 0.7rem;
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
+  }
+}

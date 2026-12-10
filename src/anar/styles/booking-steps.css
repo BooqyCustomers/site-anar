@@ -1,0 +1,73 @@
+/* Stegraden (1 till 6) i bokningskortet följer med överst när gästen scrollar (granskningen 2026-12-10, punkt 9).
+   Kitet har raden i `section.page-head` tillsammans med rubriken, och en klistrad rad stannar i sin förälders höjd,
+   så sidhuvudet får `display: contents`: rubriken, raden under den och stegraden är då barn till panelen, som är lika
+   hög som hela formuläret, och raden kan följa med hela vägen. Bara för bokningen (panelen med `form.booking`):
+   de andra flödena (beställning, catering) har sina egna sidhuvuden med knappar och rader som ska stå kvar som de är.
+
+   Raden ligger under headern när den syns och högst upp när headern är gömd (--header-h, Header.jsx), på samma sätt
+   som kitets bordshållning (.hold-banner, 8 px under headern) och varukorgen; övergången gör att den glider. Den har
+   en täckande botten, annars syns formuläret igenom den när det scrollar under. Bordshållningen ligger efter den
+   (z-index 5 mot 6) och får samma plats under raden, se längst ned. */
+.kit-panel:has(> form.booking) > .page-head {
+  display: contents;
+}
+
+/* Sidhuvudets luft (kitets padding på `.page-head`) flyttas till barnen när huvudet inte är en ruta längre. */
+.kit-panel:has(> form.booking) > .page-head > :first-child {
+  margin-top: clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.kit-panel:has(> form.booking) > .page-head > .flow {
+  position: sticky;
+  top: var(--header-h, 0px);
+  z-index: 6;
+  margin: 1.25rem 0 1rem;
+  padding: 0.4rem 0.35rem 0.3rem;
+  background: rgb(22, 15, 12);
+  border: 1px solid rgba(201, 166, 107, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 18px -14px rgba(0, 0, 0, 0.85);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-panel:has(> form.booking) > .page-head > .flow {
+    transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Bordshållningen (kitets .hold-banner) är också klistrad under headern (8 px under den): den lägger sig under stegraden.
+   Raden är lika hög hela tiden (78 px): en rad som blev lägre när den fastnade hade flyttat allt under den en bit
+   på ett ögonblick, och rullningen till ett steg (lib/glide.ts) hade landat fel. */
+.kit-panel:has(> form.booking) {
+  --booking-steps-h: 4.9rem;
+}
+
+.kit-panel:has(> form.booking) .hold-banner {
+  top: calc(var(--header-h, 0px) + var(--booking-steps-h) + 8px);
+}
+
+/* Rullningen till ett steg (lib/glide.ts, kitBridge/bookingFlow.ts) och kitets egna `scrollIntoView` lägger elementet
+   under den klistrade stegraden, inte bakom den: raden är 78 px, plus luft. */
+.kit-panel:has(> form.booking) form.booking > *,
+.kit-panel:has(> form.booking) .booking-confirm-tables,
+.kit-panel:has(> form.booking) .floor-wrap,
+.kit-panel:has(> form.booking) .plan-warning {
+  scroll-margin-top: calc(var(--booking-steps-h) + 0.5rem);
+}
+
+/* Telefon: planen och stegen får mer av bredden (granskningen 2026-12-10, punkt 12). Kitet har 16 px luft på varje sida
+   av formuläret och 18 px inne i varje steg; på 390 px blev planen 284 px av 390. Nu 8 px och 14 px (planen 308 px), och
+   planen går ut i stegets kanter som förut (kitets negativa marginal följer stegets luft). */
+@media (max-width: 520px) {
+  .kit-panel > form.booking {
+    padding-inline: 8px;
+  }
+
+  .kit-panel > form.booking > .booking-step {
+    padding-inline: 14px;
+  }
+
+  .kit-panel > form.booking .floor-wrap {
+    margin-inline: -14px;
+  }
+}

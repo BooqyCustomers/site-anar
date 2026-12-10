@@ -8,7 +8,9 @@
  * flyttas sidan utan animation.
  *
  * Sidan rullar nedåt när formuläret går vidare, och Header.jsx gömmer sig då (useHideOnScroll), så elementets överkant
- * läggs `OFFSET_PX` under fönstrets överkant utan att räkna med headern.
+ * läggs `OFFSET_PX` under fönstrets överkant utan att räkna med headern. Har elementet ett eget `scroll-margin-top` (bokningens
+ * steg ligger under den klistrade stegraden, booking-steps.css) och anropet inte anger något eget avstånd, används det
+ * i stället om det är större, på samma sätt som webbläsarens egen `scrollIntoView` gör.
  */
 
 /** Avstånd mellan fönstrets överkant och elementets överkant när rullningen är klar. */
@@ -24,6 +26,13 @@ const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Mat
 const INTERRUPTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
 
 let stopActive: (() => void) | null = null
+
+/** Elementets `scroll-margin-top` i px (0 när det saknas, och i en miljö utan layout). */
+export function scrollMarginTop(el: Element): number {
+  if (typeof getComputedStyle !== 'function') return 0
+  const value = Number.parseFloat(getComputedStyle(el).scrollMarginTop)
+  return Number.isFinite(value) && value > 0 ? value : 0
+}
 
 /** Är minst `share` av elementets höjd redan synlig, och ligger dess överkant i fönstrets övre del? */
 function mostlyInView(el: HTMLElement, share = 0.6): boolean {
@@ -55,7 +64,7 @@ export interface GlideOptions {
  */
 export function glideTo(
   el: HTMLElement | null | undefined,
-  { duration = 650, skipIfInView = false, block = 'start', offset = OFFSET_PX }: GlideOptions = {},
+  { duration = 650, skipIfInView = false, block = 'start', offset: wanted }: GlideOptions = {},
 ): Promise<boolean> {
   if (!el || typeof window === 'undefined') return Promise.resolve(false)
   stopActive?.()
@@ -65,12 +74,14 @@ export function glideTo(
   const from = window.scrollY
   const max = Math.max(0, root.scrollHeight - window.innerHeight)
   const rect = el.getBoundingClientRect()
+  const offset = wanted ?? Math.max(OFFSET_PX, scrollMarginTop(el))
   let delta = rect.top - offset
   if (block === 'nearest') {
-    if (rect.top >= OFFSET_PX && rect.bottom <= window.innerHeight - OFFSET_PX) delta = 0
-    else if (rect.top < OFFSET_PX) delta = rect.top - OFFSET_PX
+    const top = Math.max(OFFSET_PX, wanted === undefined ? offset : 0)
+    if (rect.top >= top && rect.bottom <= window.innerHeight - OFFSET_PX) delta = 0
+    else if (rect.top < top) delta = rect.top - top
     // Underkanten ska synas, men överkanten får inte hamna ovanför fönstret (ett högt element visas från sin överkant).
-    else delta = Math.min(rect.bottom - (window.innerHeight - OFFSET_PX), rect.top - OFFSET_PX)
+    else delta = Math.min(rect.bottom - (window.innerHeight - OFFSET_PX), rect.top - top)
   }
   const to = Math.max(0, Math.min(max, from + delta))
   if (Math.abs(to - from) < 1) return Promise.resolve(false)

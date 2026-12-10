@@ -11,6 +11,11 @@ import { useLanguage } from '../i18n/LanguageContext';
  * beställningssidorna ersätts knappen av ett val med båda, "Avhämtning" och
  * "Leverans", där den sida man står på är vald, så att man kan byta utan att gå
  * tillbaka. Utan avhämtning i planen finns bara hemleveransen, och då behövs inget val.
+ *
+ * Knappsystem (ägaren 2026-12-10): bokningen är den primära handlingen (guld) och Beställ mat den sekundära (kantad).
+ * På startsidan, som är bokningen, finns bara Beställ mat. På de två beställningssidorna är Boka bord sekundär, för där är
+ * beställningen det man gör. På telefon visas på undersidor bara Boka bord (och på beställningssidorna bara valet): Beställ
+ * mat ligger först i telefonmenyn (Header.jsx), och raden ovanför innehållet blir ca 140 px i stället för 280.
  */
 export default function OrderBar() {
   const { t } = useLanguage();
@@ -26,17 +31,17 @@ export default function OrderBar() {
 
   return (
     <section
-      className={`order-bar${onDelivery ? ' order-bar--bestall-page' : ''}`}
+      className={`order-bar${onDelivery ? ' order-bar--bestall-page' : ''}${onStart ? '' : ' order-bar--sub'}${onOrderPage ? ' order-bar--order-page' : ''}`}
       aria-label={t('orderBar.aria')}
     >
       <div className="order-bar-actions">
         {canBook && !onStart && (
-          <Link className="order-bar-cta order-bar-cta--secondary" to="/">
+          <Link className={`order-bar-cta order-bar-cta--book${onOrderPage ? ' order-bar-cta--secondary' : ''}`} to="/">
             {t('orderBar.book')}
           </Link>
         )}
         {!onOrderPage && (
-          <Link className="order-bar-cta" to={canPickup ? '/bestall' : '/bestall-hem'}>
+          <Link className="order-bar-cta order-bar-cta--order order-bar-cta--secondary" to={canPickup ? '/bestall' : '/bestall-hem'}>
             {t('orderBar.order')}
           </Link>
         )}

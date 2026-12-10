@@ -14,7 +14,9 @@
    Mörkt nog för läsbarhet: fyllningens täckning styrs av --glass-a. */
 
 :root {
-  --glass-a: 0.58;
+  /* Fyllningens täckning: 0.8 (var 0.58) så att brödtext når 4,5 till 1 också över de ljusa delarna av bakgrundsfotona
+     (ägaren 2026-12-10). */
+  --glass-a: 0.8;
   --glass-blur: blur(24px) saturate(1.7) brightness(1.04);
   --glass-blur-soft: blur(14px) saturate(1.5);
 
@@ -92,10 +94,11 @@
 
 /* Kitets flödespanel (bokning, beställning, catering, juridik): glas utan egen suddning. Den är hög, och
    i bokningen ligger ett bord som andas (en ständig animation) inuti den, så en suddning bakom hela
-   panelen räknas om varje bildruta och scrollen blir seg. Fyllningen är i stället lite tätare (0.72),
+   panelen räknas om varje bildruta och scrollen blir seg. Fyllningen är i stället tätare (0.9, var 0.72 före
+   2026-12-10: på telefon lyste den orangea glöden i fotot igenom och texten låg på 2 till 3 mot 1),
    och stegen inuti har sin egen glasyta. */
 .kit-panel {
-  --glass-a: 0.72;
+  --glass-a: 0.9;
   background: var(--glass-1);
   border: 1px solid var(--glass-1-line);
   border-radius: var(--glass-radius-xl);
@@ -738,5 +741,25 @@
   .btn-secondary,
   .btn {
     transition: none;
+  }
+}
+
+/* Telefon: de klistrade kategoriraderna (Meny och Drinkmeny: "Välj kategori", Beställ avhämtning: kategorilistan) har en
+   täckande botten (granskningen 2026-12-10, punkt 23). Rätterna rullar under dem, och med en genomskinlig botten syntes
+   texten och fotona igenom raden och blandades med kategorinamnen. Bara under 768 px: på en dator ligger Menys lista
+   i sin egen ruta och kategorilistan är kitets, med suddig botten som förut. */
+@media (max-width: 767px) {
+  .meny-filter {
+    background: rgb(26, 16, 14);
+    border-bottom: 1px solid rgba(201, 166, 107, 0.28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .chip-rail {
+    background: rgb(26, 16, 14);
+    border-bottom: 1px solid rgba(201, 166, 107, 0.28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

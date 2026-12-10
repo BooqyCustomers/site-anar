@@ -77,9 +77,9 @@ describe('Opening hours with one list (no special days)', () => {
     expect(rowsOf('ANAR Restaurang & Bar').lördag).toBe('12-23')
   })
 
-  it("lists the days in Anar's order, one row per day", () => {
+  it('lists the days Monday to Sunday, one row per day', () => {
     renderHours(split)
-    expect(Object.keys(rowsOf('ANAR Restaurang & Bar'))).toEqual(['lördag', 'söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag'])
+    expect(Object.keys(rowsOf('ANAR Restaurang & Bar'))).toEqual(['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'])
   })
 })
 

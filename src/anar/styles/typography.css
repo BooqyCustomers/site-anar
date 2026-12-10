@@ -1,0 +1,204 @@
+/*
+ * Typsnitt och textstorlek för hela sajten (ägaren 2026-12-10).
+ *
+ * Två typsnitt: Cormorant Garamond till rubriker och Outfit till allt annat. Persiska och arabiska får Vazirmatn (bara
+ * den arabiska delen, som webbläsaren hämtar först när text på de språken visas). Välkomsterbjudandets ruta har sedan
+ * 2026-12-05 egen font, Plus Jakarta Sans (welcome-offer.css, ägarens val efter en bild).
+ *
+ * Kitet har två extra typsnitt i sina variabler: Martian Mono (--mono, för tider, datum, bordsknappar och priser) och Archivo
+ * (kortfälten i Stripe). Ingen av dem laddas på sidorna, så mono-texten visades i webbläsarens egen monospace (Consolas,
+ * Courier). Här blir --mono Outfit, med lika breda siffror där siffrorna står i kolumner eller jämförs.
+ *
+ * Textstorlek: inget under 12 px, etiketter 12 till 13 px, brödtext minst 16 px (roten är 17 px, så 1rem räcker).
+ */
+
+:root,
+:root[data-theme='dark'],
+:root[data-theme='light'],
+[data-bq-theme='restaurant'] {
+  --mono: var(--font);
+  --bq-font-mono: var(--font);
+  --bq-font-sans: var(--font);
+  --bq-font-display: var(--serif);
+}
+
+/* Tider, datum, bordsknappar, priser, klockor och antal: lika breda siffror. */
+.dish-price,
+.cart-item-price,
+.cart-total,
+.cart-total-before,
+.cart-discount,
+.booking-summary dd,
+.opening-hours-table td,
+.hold-clock,
+.date-tile,
+.date-tile-day,
+.chip-count,
+.stepper > span,
+.cart-qty span,
+.party-stepper .combo,
+.order-mobile-bar-total,
+.order-mobile-bar-count,
+.sum-line-qty,
+.sum-line-price,
+.sum-rows dd,
+.sum-total span:last-child,
+.checkout-peek strong,
+.order-code,
+.equipment-return-fee,
+.booking-times .filter-pill,
+.booking-table-list .filter-pill,
+.f3d-table-label,
+.f3d-table-seats,
+.floor-svg-table-label,
+.floor-svg-table-seats {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Persiska och arabiska: Vazirmatn först, Outfit för det latinska (namn, adresser, siffror som skrivs 0-9). */
+html:lang(fa) body,
+html:lang(fa) body *,
+html:lang(ar) body,
+html:lang(ar) body * {
+  font-family: 'Vazirmatn', 'Outfit', sans-serif;
+}
+
+/* Telefonnummer, e-post och andra siffror och adresser läses från vänster även i höger-till-vänster-text, och bryts inte. */
+a[href^='tel:'] {
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+a[href^='mailto:'],
+[dir='ltr'],
+.time-ltr {
+  unicode-bidi: isolate;
+}
+
+/* Telefonlänkar i löpande text (kitets "Fler än 8 personer? Ring ..."): tryckytan är minst 44 px hög utan att raden växer,
+   för padding på en inline-länk gör ytan större men inte raden. */
+a[href^='tel:'] {
+  padding-block: 0.7rem;
+}
+
+/* ---- Inget under 12 px ---- */
+.flow-label,
+.date-tile-wd,
+.date-tile-mon,
+.kit-panel-credit,
+.reviews-panel-badge-label,
+.guest-reviews-avatar,
+.guest-reviews-meta,
+.meny-filter-open-chevron,
+.hero-kicker,
+.order-no-pickup,
+.booking-field > span,
+.storage-table th,
+.site-footer-legal a,
+.mobile-pre-footer-link {
+  font-size: max(0.75rem, 12px);
+}
+
+.dagens-hours-icon {
+  font-size: max(0.75rem, 12px);
+}
+
+/* ---- Brödtext minst 16 px ---- */
+.historia-p,
+.historia-intro,
+.parking-page-intro,
+.parking-page-map-note,
+.home-map-idle-note,
+.weekly-offer-desc,
+.guest-reviews-quote,
+.dish-desc,
+.guest-notice,
+.dagens-included-text,
+a.historia-link,
+.storage-table td,
+.storage-where {
+  font-size: 1rem;
+}
+
+/* Tabellen över vad som sparas i webbläsaren (kitets Cookies-sida, `.storage-table`). Kitet har den som en tabell med minst 560 px
+   över 600 px och som staplade rader under; med brödtext på 16 px (ovan) blev innehållet 628 px och rutan 610 px på 768 px, så
+   tabellen blev en rullbar yta utan tangentbordsåtkomst (axe: scrollable-region-focusable, e2e `/cookies @ui` på 768). Nu har
+   kolumnerna lite mindre luft, och upp till 800 px används kitets staplade layout (samma regler som kitet har under 600 px), så
+   tabellen behöver aldrig rullas i sidled. Kitet hade samma rullning mellan 601 och ca 650 px redan med 14 px text. */
+.storage-table th,
+.storage-table td {
+  padding-inline-end: 8px;
+}
+
+@media (min-width: 601px) and (max-width: 800px) {
+  .storage-table {
+    min-width: 0;
+  }
+
+  .storage-table thead {
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    overflow: hidden;
+  }
+
+  .storage-table tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line, #d9d4c8);
+  }
+
+  .storage-table th:first-child,
+  .storage-table td:first-child {
+    width: auto;
+  }
+
+  .storage-table td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .storage-table td:nth-child(3),
+  .storage-table td:nth-child(4) {
+    color: var(--muted, #57504d);
+    font-size: 13px;
+  }
+
+  .storage-table td:nth-child(3)::before {
+    content: 'Sätts av: ';
+  }
+
+  .storage-table td:nth-child(4)::before {
+    content: 'Sparas: ';
+  }
+}
+
+/* catering-builder.css hämtas först med cateringformuläret och kommer därför efter denna fil: p.cb-note väger tyngre. */
+p.cb-note {
+  font-size: 1rem;
+}
+
+/* Kartans typsnitt (Leaflet) är Helvetica Neue i bibliotekets egen stil. */
+.leaflet-container {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Stor skärm (granskningen 2026-12-10, punkt 25): brödtexten på Vår historia och Dagens lunch är något större från 1280 px,
+   där sidans kolumn är bredare (historia.css, dagens-lunch.css). */
+@media (min-width: 1280px) {
+  .historia-p,
+  .historia-intro,
+  a.historia-link {
+    font-size: 1.12rem;
+    line-height: 1.7;
+  }
+
+  .dagens-dish-text,
+  .dagens-dish-text p,
+  .dagens-included-text {
+    font-size: 1.1rem;
+  }
+}

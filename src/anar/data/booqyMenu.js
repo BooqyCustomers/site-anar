@@ -33,6 +33,15 @@ export function sectionsForPage(sections, page) {
 }
 
 /**
+ * Kategorinamnet med stor första bokstav för visning ("veckans erbjudande" -> "Veckans erbjudande"). Restaurangen skriver
+ * namnet i Booqy Admin som den vill; sajten rättar bara första bokstaven, så att listan ser likadan ut för alla kategorier.
+ */
+export function upperFirst(name = '') {
+  const n = String(name).trim();
+  return n ? n.charAt(0).toLocaleUpperCase('sv') + n.slice(1) : n;
+}
+
+/**
  * Rubriken utan "Dagens lunch" eller "Lunch" framför (på lunchsidan står "Lunch buffe" redan överst):
  * "Dagens lunch Buffe" och "Lunch buffe" blir "Buffe", "Dagens lunch: Kabab" blir "Kabab".
  */

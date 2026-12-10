@@ -1,0 +1,70 @@
+/* Innehållsförteckning överst på Integritetspolicy, Cookies och Bokningsvillkor (kitBridge/legalToc.ts, granskningen
+   2026-12-10, punkt 30). Bara på telefon och liten surfplatta (under 801 px): sidorna är långa och en lista med länkar
+   sparar rullning. Länkarna är minst 44 px höga. Rubrikerna lämnar plats under sig när sidan rullar dit. */
+.legal-toc {
+  margin: 1rem 0 1.25rem;
+  padding: 0.85rem 1rem 0.5rem;
+  border: 1px solid rgba(201, 166, 107, 0.3);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.legal-toc-title {
+  margin: 0 0 0.25rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(201, 166, 107, 0.98);
+}
+
+.legal-toc-list {
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 1.5rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: rgba(255, 245, 238, 0.7);
+}
+
+.legal-toc-list li::marker {
+  color: rgba(201, 166, 107, 0.9);
+  font-weight: 600;
+}
+
+.legal-toc-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f2e2c9;
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 166, 107, 0.55);
+  text-underline-offset: 3px;
+}
+
+.legal-toc-link:hover {
+  color: #fff8f2;
+  text-decoration-color: rgba(201, 166, 107, 1);
+}
+
+.legal-toc-link:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.page-prose h2 {
+  scroll-margin-top: 1rem;
+}
+
+.page-prose h2:focus {
+  outline: none;
+}
+
+@media (min-width: 801px) {
+  .legal-toc {
+    display: none;
+  }
+}

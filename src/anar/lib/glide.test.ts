@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OFFSET_PX, glideTo } from './glide'
+import { OFFSET_PX, glideTo, scrollMarginTop } from './glide'
 
 /** Ett element på ett bestämt avstånd från fönstrets överkant. */
 function elementAt(top: number, height = 300): HTMLElement {
@@ -84,6 +84,45 @@ describe('glideTo with block nearest', () => {
   it('scrolls up to an element that is above the window', async () => {
     await glideTo(elementAt(-60, 100), { block: 'nearest' })
     expect(scrollTo).toHaveBeenCalledWith({ top: 100 + (-60 - OFFSET_PX), behavior: 'instant' })
+  })
+})
+
+/** Ett element med ett eget scroll-margin-top (bokningens steg ligger under den klistrade stegraden, booking-steps.css). */
+function withMargin(el: HTMLElement, px: number): HTMLElement {
+  el.style.setProperty('scroll-margin-top', `${px}px`)
+  const real = window.getComputedStyle.bind(window)
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((target: Element, pseudo?: string | null) => {
+    const style = real(target, pseudo)
+    if (target !== el) return style
+    return new Proxy(style, { get: (t, key) => (key === 'scrollMarginTop' ? `${px}px` : Reflect.get(t, key)) })
+  })
+  return el
+}
+
+describe('glideTo and scroll-margin-top', () => {
+  it('reads the margin in px, and 0 when there is none', () => {
+    expect(scrollMarginTop(document.createElement('div'))).toBe(0)
+    expect(scrollMarginTop(withMargin(elementAt(600), 98))).toBe(98)
+  })
+
+  it('lands the element under what sticks at the top, when the call gives no distance of its own', async () => {
+    await glideTo(withMargin(elementAt(600), 98))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100 + 600 - 98, behavior: 'instant' })
+  })
+
+  it('keeps the usual distance when the margin is smaller than it', async () => {
+    await glideTo(withMargin(elementAt(600), 5))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100 + 600 - OFFSET_PX, behavior: 'instant' })
+  })
+
+  it('lets an explicit distance win (the category rail counts its own height)', async () => {
+    await glideTo(withMargin(elementAt(600), 98), { offset: 212 })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100 + 600 - 212, behavior: 'instant' })
+  })
+
+  it('counts the margin for block nearest too: an element behind the sticky bar is scrolled into the open', async () => {
+    await glideTo(withMargin(elementAt(50, 100), 98), { block: 'nearest' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100 + (50 - 98), behavior: 'instant' })
   })
 })
 

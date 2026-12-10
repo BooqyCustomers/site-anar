@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSite } from '@bookingsystemadvancedorg/site-kit';
 import logoImg from '../images/logo.webp';
+import MoreMenu from './MoreMenu';
 import OpeningHoursDropdown from './OpeningHoursDropdown';
 import OpeningHoursModal from './OpeningHoursModal';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -19,8 +20,15 @@ const BASE_NAV = [
   { key: 'nav.catering', to: '/catering' },
 ];
 
-// Vår historia och Kontakt ligger i sidfoten (Footer.jsx).
 const LAST_NAV = [{ key: 'nav.parkering', to: '/parkering' }];
+
+// Drinkmeny, Vår historia och Kontakt (ägaren 2026-12-10, de låg tidigare bara i sidfoten och Drinkmeny under Meny): under
+// "Mer" i raden på dator (MoreMenu.jsx), och som egna länkar i sidomenyn på telefon och surfplatta. Sidfoten har kvar sina.
+const MORE_NAV = [
+  { key: 'nav.drinkmeny', to: '/drinkmeny' },
+  { key: 'nav.historia', to: '/historia' },
+  { key: 'nav.kontakt', to: '/kontakt' },
+];
 
 export default function Header() {
   const { t } = useLanguage();
@@ -192,6 +200,9 @@ export default function Header() {
                 </li>
               ))}
               <li>
+                <MoreMenu items={MORE_NAV} />
+              </li>
+              <li>
                 <OpeningHoursDropdown
                   ref={openingHoursDesktopRef}
                   open={hoursModalOpen}
@@ -267,6 +278,13 @@ export default function Header() {
               </li>
             ))}
             {RIGHT_NAV.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} onClick={closeMenu}>
+                  {t(item.key)}
+                </Link>
+              </li>
+            ))}
+            {MORE_NAV.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} onClick={closeMenu}>
                   {t(item.key)}

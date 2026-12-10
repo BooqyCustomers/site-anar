@@ -58,7 +58,8 @@ export function clearCookieChoice(): void {
   notify()
 }
 
-function subscribe(onChange: () => void) {
+/** Anropar `onChange` när svaret ändras (här eller i en annan flik). Returnerar en funktion som slutar lyssna. */
+export function subscribeCookieChoice(onChange: () => void): () => void {
   listeners.add(onChange)
   // Ett svar i en annan flik gäller här också.
   const onStorage = (e: StorageEvent) => {
@@ -73,5 +74,5 @@ function subscribe(onChange: () => void) {
 
 /** Svaret som gäller nu; sidan ritas om när det ändras. */
 export function useCookieChoice(): CookieChoice | null {
-  return useSyncExternalStore(subscribe, () => readCookieChoice(), () => null)
+  return useSyncExternalStore(subscribeCookieChoice, () => readCookieChoice(), () => null)
 }

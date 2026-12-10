@@ -227,3 +227,19 @@
     max-width: min(44rem, 100%);
   }
 }
+
+/* Stor skärm (granskningen 2026-12-10, punkt 25): på 1280 px och uppåt var texten en smal kolumn på 44 rem (704 px) mitt i
+   en 1440 px bred sida. Bredare kolumn och lite större text. */
+@media (min-width: 1280px) {
+  .historia {
+    max-width: min(56rem, 100%);
+  }
+
+  .historia-h2 {
+    font-size: 1.85rem;
+  }
+
+  .historia-h2--small {
+    font-size: 1.5rem;
+  }
+}

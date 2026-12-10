@@ -82,28 +82,48 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
   it can reach the rail (otherwise the page ended first and the category was never marked). It needs `.chip-rail`, `a.chip` and
   the sections' ids from the links. Remove it if the kit scrolls smoothly itself.
 
-## Eleventh bridge: the welcome offer as a box over the whole screen (`offerModal.ts`)
+## Eleventh bridge: the welcome offer as a message at the bottom left (`offerToast.ts`)
 
-- `offerModal.ts` (+ `welcome-offer.css`, which also gives the box the look of a light paper ticket with the font Plus Jakarta Sans, 2026-12-05): the kit's `OfferCard` ("10 % på din nästa beställning") is a corner card, and it lay on top
-  of "Veckans erbjudande" (bottom right, and a sheet at the bottom on a phone). Now the open card is a box in the middle of the screen
-  with a dark, blurred background that the guest can close (the cross, Escape, or a press on the background) or fill in. The kit's own
-  logic is untouched: when it shows, on which pages, how often, what is remembered about the guest closing it (in the tab, not a cookie)
-  and the counting of views. The bridge makes it a real modal: `role="dialog"`, `aria-modal`, focus on the box (and back where the guest
-  was when it closes, and back to the box if the button pressed is replaced by "Koden är på väg!"), the rest of the page `inert` (also what
-  is added to the page while it is open, such as Veckans erbjudande 1.2 s after the page), the page behind locked (`lib/pageScrollLock.ts`),
-  and a press on the background acts as the close button. On a phone the kit first shows a small
-  tab (`.offer-peek`); it is opened at once, once, before it is painted. NOT while the guest is in the middle of the booking (a press or
-  keyboard focus in `.kit-panel` or `.hold-banner`): then the card is held back, hidden with `data-offer-hold` (the kit keeps it and turns
-  it into its own tab or shows it again when the guest changes page, which the bridge notices and forgets the booking), because a box
-  over the screen while a table is held (with a clock) is in the way, and so was the kit's corner card or tab (the shared e2e `home`
-  spec found it covering the table picker). The look hangs on `data-offer-modal`, set by the bridge. It needs `aside.offer-card`,
-  `offer-card--open`, `.offer-peek-open` and `.offer-close`. Remove it, with the CSS, when the kit has a "box over the screen" choice.
-  When the guest closes the box without taking the code (the cross, Escape, a press on the background) it folds into a round button with
-  the percent at the bottom left (`.offer-bubble`, owner 2026-12-05), and a press on it opens the box again. The kit has no way back after
-  its own close (it remembers "closed" in the tab and never shows the card again), so the bridge stops the kit's close (a capture-phase click
-  on `.offer-close` and a capture-phase Escape on `window`): the kit still thinks the card is open, the bridge hides the ticket
-  (`data-offer-collapsed`) and puts the circle in the card. Nothing is stored in the browser. After the code is taken (`offer-card--done`)
-  the cross and Escape go to the kit as before, and no circle follows. The kit's own tab `.offer-tab` (a page change without touching the
-  form) has the same look and place; the bridge keeps the card folded when the kit draws it again. `--offer-bubble-lift` on `<html>` lifts
-  the circle above Veckans erbjudande when that covers the corner (a phone). Needs `offer-card--done`, `.offer-stub-percent` and `.offer-tab`
-  as well. A proper fix is a collapsed state (or a controlled `open`) in the kit's `OfferCard`; then remove this part.
+- `offerToast.ts` (+ `welcome-offer.css`, which also gives the message the look of a light paper ticket with the font Plus Jakarta Sans, 2026-12-05):
+  the kit's `OfferCard` ("20 % på din nästa beställning") is a corner card at the bottom right, and there it lay on top of "Veckans erbjudande".
+  From 2026-12-02 to 2026-12-10 it was a box over the whole screen (a modal); from 2026-12-10 it is a message at the bottom LEFT (same
+  place as the circle), not a modal: no dialog role, no `inert`, no locked page, no dark background. The kit's own logic is untouched: when
+  it shows, on which pages, how often, what is remembered about the guest closing it (in the tab, not a cookie) and the counting of views.
+  The look hangs on `data-offer-toast`, set by the bridge when the card is open and shown.
+- AFTER THE COOKIE ANSWER: the offer collects an e-mail address, so it waits for the guest's answer to the cookie box (`lib/cookieChoice.ts`,
+  either Godkänn or Avböj): until then the card is hidden with `data-offer-hold` (`display: none`) and the kit's own tab `.offer-tab` with
+  `data-offer-wait` on `<html>`. The kit does its normal timing; the message appears the moment the guest answers (the bridge subscribes with
+  `subscribeCookieChoice`). If the guest answered with a button in the cookie box the focus goes to the message (the button goes with the box);
+  it never takes focus at any other time, except when the guest opened it from the circle.
+- On a phone the kit first shows a small tab (`.offer-peek`); it is opened at once, once, before it is painted. NOT while the guest is in the
+  middle of the booking (a press in `.kit-panel` or `.hold-banner`, which lasts until the page changes, or keyboard focus in it, which lasts only
+  while the focus stays there): then the card is hidden with `data-offer-hold` at once (the kit keeps it and turns it into its own tab or shows
+  it again when the guest changes page, which the bridge notices and forgets the booking), because a message over the screen while a table is
+  held (with a clock) is in the way, and so was the kit's corner card or tab (the shared e2e `home` spec found it covering the table picker).
+  It needs `aside.offer-card`, `offer-card--open`, `.offer-peek-open` and `.offer-close`. Remove it, with the CSS, when the kit has a choice for
+  where the card is and a collapsed state.
+- When the guest closes the message without taking the code (the cross, or Escape when the focus is in it) it folds into a round button with the
+  percent at the bottom left (`.offer-bubble`, owner 2026-12-05), and a press on it opens the message again (the focus follows: to the circle
+  when the cross had it, to the card when the circle is pressed). The kit has no way back after its own close (it remembers "closed" in the tab
+  and never shows the card again), so the bridge stops the kit's close (a capture-phase click on `.offer-close` and a capture-phase Escape on
+  `window`): the kit still thinks the card is open, the bridge hides the ticket (`data-offer-collapsed`) and puts the circle in the card.
+  Nothing is stored in the browser. After the code is taken (`offer-card--done`) the cross and Escape go to the kit as before, and no circle
+  follows. The kit's own tab `.offer-tab` (a page change without touching the form) has the same look and place; the bridge keeps the card
+  folded when the kit draws it again. `--offer-bubble-lift` on `<html>` lifts the message and the circle above Veckans erbjudande or the
+  cookie box when they cover the corner (a phone); the message is then at most as high as the screen allows (at least 16 rem, it scrolls
+  inside). Needs `offer-card--done`, `.offer-stub-percent` and `.offer-tab` as well. A proper fix is a collapsed state (or a controlled
+  `open`) in the kit's `OfferCard`; then remove this part.
+- ONE AT A TIME (owner 2026-12-10, "stegvis"): first the cookie box, then the welcome offer, and when the guest has typed in an e-mail
+  address or pressed the cross, "Veckans erbjudande" (`WeeklyOfferPopup.jsx`); no two of them are on screen together (the circle is a small
+  button and does not count). The bridge tells `lib/offerSequence.ts` when the message is on screen (`onScreen`: shown, not held back, not
+  folded) and when the guest is done with it (`handled`: the cross or Escape, or "Koden är på väg!" has been closed). The hook
+  `hooks/useWelcomeOfferInTheWay.ts` says whether the welcome offer is in the way of Veckans erbjudande: it asks `GET /m/offer` itself, with the
+  kit's own `offerApi.getOffer` and `offerApi.offerAllowedOn` (so the rules for which pages cannot drift), and the offer is expected when the
+  restaurant has one, the page is allowed, the phone is allowed (`showOnMobile`) and the kit does not remember "closed" or "claimed" in the tab
+  (`sessionStorage` `offer-card`, the kit's `OFFER_CARD_KEY` is not exported). No offer (`{"offer": null}`, production today) means Veckans
+  erbjudande shows as before. It can never get stuck: the answer is waited for at most 3 s (an error or a slow answer is "no offer"), and if the
+  kit has not shown its card within its delay plus 5 s Veckans erbjudande is let through; if the card shows anyway later, Veckans erbjudande hides
+  while it is on screen and comes back 1.2 s after it is closed. "Koden är på väg!" is never closed by the kit itself, so the bridge presses the
+  kit's own "Stäng" (`.offer-link-btn`, so the kit remembers that the code is taken) 8 s after it shows, unless keyboard focus is inside it (then it
+  tries again every 2 s); the pointer is deliberately NOT a reason to wait: it stays over the card after the guest pressed "Skicka", and the
+  confirmation then stayed for ever (found in a real browser).

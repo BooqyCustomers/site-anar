@@ -1,4 +1,6 @@
-/* Cookie-rutan (CookieBanner.jsx): en glasruta längst ned, på en bred skärm centrerad och på telefon och surfplatta över hela
+/* Cookie-rutan (CookieBanner.jsx): en glasruta längst ned. Från 1000 px (laptop och större) ligger den som en smal ruta i
+   nedre högra hörnet, för att startsidans bokningskort ligger till vänster och en centrerad ruta täckte dess datumrad (mätt
+   2026-12-10: 1366x768, raden 647-731 mot rutan 584-743). Mellan 640 och 999 px är den centrerad, och på telefon över hela
    bredden. Lagerordning: över Veckans erbjudande (36) och erbjudandets cirkel och flik (40), under telefonmenyn (44-46) och
    Välkomsterbjudandets ruta (70). Veckans erbjudande väntar på svaret, så de två ligger aldrig över varandra.
 
@@ -118,36 +120,38 @@
   background: rgba(255, 255, 255, 0.15);
 }
 
-.cookie-banner-btn--accept,
 .cookie-banner-btn[aria-pressed='true'] {
   color: #1a0a0a;
   background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.cookie-banner-btn--accept:hover,
 .cookie-banner-btn[aria-pressed='true']:hover {
   filter: brightness(1.05);
   background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
 }
 
-/* Telefon: tätare, så att rutan tar så lite av skärmen som möjligt tills gästen svarat. Länken ligger över knapparna, och
-   knapparna delar bredden (båda minst 44 px höga). */
-@media (max-width: 639px) {
+/* Godkänn och Avböj är exakt lika i rutan: samma storlek, samma guldfyllning och samma textfärg (kontrast 9 till 1), så att
+   det ena inte är lättare att se eller trycka på än det andra (ägaren 2026-12-10). */
+.cookie-banner .cookie-banner-btn,
+.cookie-banner .cookie-banner-btn:hover {
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.cookie-banner .cookie-banner-btn:hover {
+  filter: brightness(1.05);
+}
+
+/* Smal ruta (telefon, och hörnrutan från 1000 px): länken ligger över knapparna, och knapparna delar bredden (båda minst 44 px
+   höga). */
+@media (max-width: 639px), (min-width: 1000px) {
   .cookie-banner {
     --cb-pad-x: 0.95rem;
     --cb-pad-y: 0.8rem;
     --cb-btn-h: 44px;
     padding: 0.8rem var(--cb-pad-x) calc(var(--cb-pad-y) + var(--cb-btn-h) + var(--cb-btn-h) + 0.1rem);
-  }
-
-  .cookie-banner-text {
-    font-size: 0.85rem;
-    line-height: 1.4;
-  }
-
-  .cookie-banner-link {
-    font-size: 0.85rem;
   }
 
   .cookie-banner .cookie-banner-link {
@@ -157,6 +161,29 @@
   .cookie-banner .cookie-banner-btn {
     --cb-btn-w: calc((100% - 2 * var(--cb-pad-x) - var(--cb-gap)) / 2);
     min-width: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .cookie-banner-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .cookie-banner-link {
+    font-size: 0.85rem;
+  }
+}
+
+/* Laptop och större: nedre högra hörnet, 26 rem bred. Bokningskortet ligger till vänster och Veckans erbjudande, som väntar på
+   svaret, tar samma hörn efteråt. Fysisk höger sida också på arabiska och persiska (sidan speglas inte), därför right och inte
+   inset-inline-end. */
+@media (min-width: 1000px) {
+  .cookie-banner {
+    inset-inline: auto;
+    right: clamp(0.75rem, 2vw, 1.5rem);
+    margin-inline: 0;
+    width: min(26rem, calc(100vw - 1.5rem));
   }
 }
 

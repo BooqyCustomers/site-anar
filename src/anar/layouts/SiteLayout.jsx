@@ -1,13 +1,16 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { OfferCard, SkelCard, trackPage, useKeepTerms, useSite } from '@bookingsystemadvancedorg/site-kit';
-import bgKebab from '../images/kebab.gif';
+import kebabPoster from '../images/kebab-poster.webp';
+import kebabMp4 from '../images/kebab.mp4';
+import kebabWebm from '../images/kebab.webm';
 import bgHistoria from '../images/aboutus/bakgrund_bild.webp';
 import bgKontakt from '../images/contact.webp';
 import bgBestall from '../images/delivery/delivery_background-3840.webp';
 import bgBestallSmall from '../images/delivery/delivery_background-1920.webp';
 import { bgSet } from '../data/backgrounds';
 import BackgroundLayers from '../components/BackgroundLayers';
+import BackgroundVideo from '../components/BackgroundVideo';
 import CookieBanner from '../components/CookieBanner';
 import DrinkMenyBackground from '../components/DrinkMenyBackground';
 import DagensLunchBackground from '../components/DagensLunchBackground';
@@ -17,10 +20,13 @@ import Footer from '../components/Footer';
 import LegalPopups from '../components/LegalPopups';
 import MobilePreFooterNav from '../components/MobilePreFooterNav';
 import Seo from '../components/Seo';
+import SkipLink from '../components/SkipLink';
 import { useLanguage } from '../i18n/LanguageContext';
 import { installBookingFlow } from '../kitBridge/bookingFlow';
 import { installChipRail } from '../kitBridge/chipRail';
-import { installOfferModal } from '../kitBridge/offerModal';
+import { installConfirmBar } from '../kitBridge/confirmBar';
+import { installLegalToc } from '../kitBridge/legalToc';
+import { installOfferToast } from '../kitBridge/offerToast';
 import { installPlanLabels } from '../kitBridge/planLabels';
 import { installPlanLens } from '../kitBridge/planLens';
 import { installPlanText } from '../kitBridge/planText';
@@ -28,10 +34,11 @@ import { installPlanZoom } from '../kitBridge/planZoom';
 import { installTableMode } from '../kitBridge/tableMode';
 import { installTableWarning } from '../kitBridge/tableWarning';
 
-// Meny, Catering/Kolgrill och Parkering har en liggande och en stående version var (data/backgrounds.js). Startsidan
-// (GIF:en), Kontakt, Vår historia och Beställ hem har en enda bild var, som täcker skärmen (cover).
+// Meny, Catering/Kolgrill och Parkering har en liggande och en stående version var (data/backgrounds.js). Kontakt, Vår
+// historia och Beställ hem har en enda bild var, som täcker skärmen (cover). Startsidan har en video med en poster-bild
+// (BackgroundVideo.jsx; var en GIF på 7,6 MB före 2026-12-10).
 const BACKGROUND = {
-  home: { src: bgKebab },
+  home: { video: { poster: kebabPoster, mp4: kebabMp4, webm: kebabWebm } },
   meny: { set: bgSet('anar') },
   kolgrill: { set: bgSet('kollgrill') },
   kontakt: { src: bgKontakt },
@@ -47,10 +54,13 @@ export default function SiteLayout() {
   const { t } = useLanguage();
   // Anars namn översätts aldrig, inte heller i sidtitlar, kartan och beskrivningar.
   useKeepTerms([t('meta.brand'), 'ANAR', 'Anar']);
+  // Rubriken över innehållsförteckningen på de juridiska sidorna (kitBridge/legalToc.ts). En ref så att bryggorna inte sätts upp
+  // på nytt när `t` får en ny identitet; texten är svenska och kitet översätter den i sidan.
+  const tocTitle = useRef(t('toc.title'));
   // Sajtens tillägg till bokningen (kitBridge): rullning mellan delarna, namn på dörrar och fönster från backenden, valet
   // "Automatiskt vald" eller "Välj bord själv", tydlig varning för bord som inte går att boka, ett förstoringsglas för
   // musen och zoomknappar för mobil. Dessutom mjuk rullning när man väljer kategori på Beställ avhämtning, och
-  // Välkomsterbjudandet som en ruta över hela skärmen (offerModal.ts).
+  // Välkomsterbjudandet som ett meddelande nere till vänster, först efter cookie-svaret (offerToast.ts).
   useEffect(() => {
     const flow = installBookingFlow();
     const stops = [
@@ -62,7 +72,9 @@ export default function SiteLayout() {
       installPlanZoom(),
       installPlanText(),
       installChipRail(),
-      installOfferModal(),
+      installConfirmBar(),
+      installLegalToc(document, tocTitle.current),
+      installOfferToast(),
     ];
     return () => stops.forEach((stop) => stop());
   }, [location.locationId]);
@@ -110,11 +122,14 @@ export default function SiteLayout() {
 
   return (
     <div className={landingClass}>
+      <SkipLink />
       <Seo />
       {isDrinkMeny ? (
         <DrinkMenyBackground />
       ) : isDagensLunch ? (
         <DagensLunchBackground />
+      ) : BACKGROUND[bgKey].video ? (
+        <BackgroundVideo key={bgKey} {...BACKGROUND[bgKey].video} />
       ) : (
         <BackgroundLayers key={bgKey} {...BACKGROUND[bgKey]} />
       )}

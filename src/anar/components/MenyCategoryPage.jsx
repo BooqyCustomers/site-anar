@@ -2,9 +2,23 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SkelCard } from '@bookingsystemadvancedorg/site-kit';
 import { useLanguage } from '../i18n/LanguageContext';
-import { categoryIntro, descriptionParts, priceText, sectionsForPage, useBooqyMenu, varietyList } from '../data/booqyMenu';
+import { categoryIntro, descriptionParts, priceText, sectionsForPage, upperFirst, useBooqyMenu, varietyList } from '../data/booqyMenu';
 import DishPhoto from './DishPhoto';
 import DishAllergens from './DishAllergens';
+
+/**
+ * En rätt. Priset står i en egen kolumn till höger (överst, i höjd med rubriken, och fotot under det), inte i rubrikraden: granskningen
+ * 2026-12-10 (punkt 23) ville ha namnet och priset åtskilda, så att en lång rubrik inte bryter priset och priserna
+ * står under varandra och går att jämföra. Priset kommer från Booqy (priceText).
+ */
+function DishSide({ item, price }) {
+  return (
+    <div className="meny-dish-side">
+      {price && <p className="meny-dish-price">{price}</p>}
+      <DishPhoto item={item} />
+    </div>
+  );
+}
 
 function MenyDish({ item }) {
   const price = priceText(item);
@@ -13,34 +27,36 @@ function MenyDish({ item }) {
   if (varieties.length) {
     return (
       <div className="meny-sublist">
-        <DishPhoto item={item} />
-        <h3 className="meny-sublist-title">
-          <span translate="no">{item.name}</span>
-          {price && ` ${price}`}
-        </h3>
-        <ul className="meny-bullets">
-          {varieties.map((v) => (
-            <li key={v}>{v}</li>
-          ))}
-        </ul>
-        <DishAllergens item={item} />
+        <div className="meny-dish-main">
+          <h3 className="meny-sublist-title">
+            <span translate="no">{item.name}</span>
+          </h3>
+          <ul className="meny-bullets">
+            {varieties.map((v) => (
+              <li key={v}>{v}</li>
+            ))}
+          </ul>
+          <DishAllergens item={item} />
+        </div>
+        <DishSide item={item} price={price} />
       </div>
     );
   }
   return (
     <article className="meny-dish">
-      <DishPhoto item={item} />
-      <h3 className="meny-dish-title">
-        <span translate="no">{item.name}</span>
-        {price && ` - ${price}`}
-      </h3>
-      {text.map((p, i) => (
-        <p key={i} className="meny-dish-p">
-          {p}
-        </p>
-      ))}
-      {note && <p className="meny-dish-note">{note}</p>}
-      <DishAllergens item={item} />
+      <div className="meny-dish-main">
+        <h3 className="meny-dish-title">
+          <span translate="no">{item.name}</span>
+        </h3>
+        {text.map((p, i) => (
+          <p key={i} className="meny-dish-p">
+            {p}
+          </p>
+        ))}
+        {note && <p className="meny-dish-note">{note}</p>}
+        <DishAllergens item={item} />
+      </div>
+      <DishSide item={item} price={price} />
     </article>
   );
 }
@@ -83,7 +99,7 @@ export default function MenyCategoryPage({
   const scrollPanelAfterCategoryPickRef = useRef(false);
   const panelRef = useRef(null);
 
-  const sectionTitle = (id) => sections.find((s) => s.id === id)?.name ?? '';
+  const sectionTitle = (id) => upperFirst(sections.find((s) => s.id === id)?.name);
 
   const activeSection = useMemo(
     () => sections.find((s) => s.id === activeId) ?? sections[0],

@@ -25,7 +25,7 @@
   align-items: flex-start;
   gap: 0.15rem;
   font-family: 'Outfit', sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   color: rgba(255, 248, 242, 0.88);
@@ -38,7 +38,7 @@
 }
 
 .site-footer-org-number {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0.08em;
   color: rgba(255, 245, 238, 0.75);
@@ -60,7 +60,7 @@
   margin: 0;
   max-width: 16rem;
   font-family: 'Outfit', sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: 0.02em;
@@ -80,7 +80,7 @@
 .site-footer-credit {
   margin: 0;
   font-family: 'Outfit', sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.35;
   color: rgba(255, 245, 238, 0.55);
@@ -93,7 +93,7 @@
 
 .site-footer-dev-link {
   font-family: 'Outfit', sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.06em;
   color: rgba(201, 166, 107, 0.95);
@@ -131,6 +131,20 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  /* Bolagets länk (namn och organisationsnummer) och utvecklarens länk: också minst 44 px höga (ägaren 2026-12-10). */
+  .site-footer-org,
+  .site-footer-dev-link {
+    box-sizing: border-box;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .site-footer-dev-link {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.25rem;
   }
 }
 

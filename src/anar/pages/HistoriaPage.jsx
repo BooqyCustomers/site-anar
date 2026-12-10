@@ -63,8 +63,8 @@ export default function HistoriaPage() {
             <img
               src={foundersImg}
               alt={t('historia.media.alt')}
-              width={960}
-              height={640}
+              width={980}
+              height={551}
               loading="lazy"
               decoding="async"
               className="historia-img"
