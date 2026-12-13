@@ -54,7 +54,7 @@
   --seat-taken-side: #4a1c19;
   --seat-blocked: #46221f;
   --seat-unfit: #2b221e;
-  --seat-unfit-line: #6b5c50;
+  --seat-unfit-line: #9a8a7c;
   color-scheme: dark;
 }
 
@@ -123,6 +123,23 @@
   display: inline-block;
   vertical-align: middle;
   margin-inline-start: 0.2em;
+}
+
+/* Märket är en länk till booqy.se: samma dämpade färg som texten, ljusare när den pekas på eller har fokus. Länken är en
+   vanlig inline-länk i stycket (inte en egen ruta), så raden ändrar inte höjd. */
+.kit-panel-booqy-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-panel-booqy-link:hover {
+  color: #f5e6d8;
+}
+
+.kit-panel-booqy-link:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 /* Kitets rullistor (portal i body): Anars mörka glas och guld */

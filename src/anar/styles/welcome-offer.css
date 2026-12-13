@@ -1,0 +1,449 @@
+/* Välkomsterbjudandet (kitets OfferCard, "20 % på din nästa beställning") som ett meddelande nere till vänster. Se
+   kitBridge/offerToast.ts: där sätts `data-offer-toast` på kortet när det visas, och där göms det tills gästen har svarat på
+   cookie-frågan. Här är utseendet.
+
+   Kitet ritar kortet nere i hörnet (position: fixed, bottom och inset-inline-end, 380 px brett), och där la det sig över Veckans
+   erbjudande som också ligger nere till höger. Här står det nere till vänster, samma plats som cirkeln (owner 2026-12-10), så att
+   de två meddelandena inte täcker varandra på en bred skärm. Ingen mörk bakgrund och ingen låst sida: det är ett meddelande, inte
+   en dialog. Kitets egen skugga på kortet (filter: drop-shadow på `.offer-card`, utanför biljettens mask) och kitets
+   inglidning (`offer-in`) är kvar. Har gästen redan börjat använda bokningen göms kortet i stället (`data-offer-hold`), och det
+   göms tills gästen svarat på cookie-frågan (`data-offer-hold` på kortet, `data-offer-wait` på <html> för kitets flik).
+   Den hopfällda fliken (`.offer-peek`, telefon) fälls ut av bryggan innan den hinner målas. Fliken `.offer-tab` (kvar när
+   erbjudandet bara ska visas en gång per besök och gästen bytt sida) är kitets egen och ligger kvar, men på cirkelns plats.
+
+   Biljetten är inte i sajtens mörka glasstil utan en ljus pappersbiljett (ägarens förebild 2026-12-05): kräm, röd stub och röd
+   knapp, mörk text och fonten Plus Jakarta Sans. Det är kitets egen biljett med kitets variabler satta på kortet (--surface,
+   --accent ...), så att kitets regler för stubben, hacken i kanten och fälten gäller och bara färgerna och fonten är våra. Glasets
+   regler för .offer-ticket, .offer-field input och .offer-submit (glass.css) tas bort här, bara inom meddelandet. Texten är
+   mindre än i den gamla rutan över hela skärmen (kitets egna storlekar är 11,5 till 15 px; här minst 12 px) så att meddelandet
+   blir så lågt att det inte täcker mer av sidan än nödvändigt. */
+
+/* Mitt i bokningen, eller medan gästen inte har svarat på cookie-frågan: kortet (kitets eget hörnkort, eller fliken på telefon)
+   skulle ligga över bokningen och bordsplanen, eller över cookie-rutan. Det göms (display: none tar det också ur
+   tangentbordsordningen och för skärmläsare) och finns kvar för kitet, som gör det till en flik eller visar det igen när gästen
+   byter sida (offerToast.ts glömmer då att gästen var mitt i bokningen). Kitets egen flik ligger utanför kortet och göms på
+   samma sätt medan cookie-frågan väntar (`data-offer-wait` på <html>). */
+aside.offer-card[data-offer-hold],
+html[data-offer-wait] button.offer-tab {
+  display: none;
+}
+
+aside.offer-card[data-offer-toast] {
+  /* Biljettens färger och font (förebilden): kräm, röd, nästan svart text. Kontrast: text på krämen 15:1, dämpad text 6,5:1,
+     krämfärgad text på det röda 7,6:1, röd länk på krämen 7,6:1. */
+  --surface: #fdfaf6;
+  --fill: #f0ece9;
+  --ink: #1a120e;
+  --print: #1a120e;
+  --muted: #5f5a55;
+  --accent: #9e1d26;
+  --accent-hover: #86171f;
+  --accent-ink: #9e1d26;
+  --on-accent: #fdfaf6;
+  --focus: rgba(158, 29, 38, 0.32);
+  --success: #1f7a4a;
+  --danger-ink: #a1262d;
+  --offer-font: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Kitets egna regler i biljetten läser --font */
+  --font: var(--offer-font);
+
+  /* Nere till vänster. Fysiskt vänster också på arabiska och persiska (sidan speglas inte), som cirkeln: kitets
+     inset-inline-end hamnar annars till vänster där och till höger här. `inset: auto` nollar kitets mått. */
+  position: fixed;
+  inset: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  box-sizing: border-box;
+  display: block;
+  width: min(25rem, calc(100vw - 24px));
+  padding: 0;
+  transform-origin: 0 100%;
+  font-family: var(--offer-font);
+  /* Lyft över Veckans erbjudande när det täcker hörnet (ett ark längst ned på telefon, offerToast.ts skriver måttet). `translate`
+     är en egen egenskap, så kitets inglidning (transform) rörs inte. */
+  translate: 0 calc(var(--offer-bubble-lift, 0px) * -1);
+  transition: translate 0.24s ease;
+}
+
+aside.offer-card[data-offer-toast]:focus {
+  outline: none;
+}
+
+/* Biljetten fyller kortet. Ingen skugga på biljetten: kitets hack i kanten är en mask som klipper bort en skugga; skuggan ligger
+   på kortet (kitets filter), utanför masken. */
+aside.offer-card[data-offer-toast] .offer-ticket {
+  --stub: 84px;
+  --notch: 8px;
+  width: 100%;
+  /* Högst så hög som skärmen räcker till över det som lyfter meddelandet (ett ark längst ned på telefon, `--offer-bubble-lift`),
+     men minst 16 rem: en liten telefon med Veckans erbjudande öppet fick annars meddelandets topp utanför skärmen. Är den högre
+     rullar biljetten inuti. */
+  max-height: max(16rem, calc(100svh - 32px - var(--offer-bubble-lift, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--offer-font);
+}
+
+aside.offer-card[data-offer-toast] .offer-ticket :where(h2, p, span, label, input, button, small, a) {
+  font-family: var(--offer-font);
+}
+
+/* Stubben: röd med krämfärgad text. Hela vänstra sidan, hörnen rundade bara åt vänster. */
+aside.offer-card[data-offer-toast] .offer-stub {
+  border-radius: 16px 0 0 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+aside.offer-card[data-offer-toast] .offer-stub-percent {
+  font: 800 2.2rem/1 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: -0.02em;
+}
+
+aside.offer-card[data-offer-toast] .offer-stub-percent small {
+  font-size: 1.1rem;
+}
+
+aside.offer-card[data-offer-toast] .offer-stub-label {
+  font: 700 max(0.75rem, 12px) / 1 var(--offer-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  opacity: 0.92;
+}
+
+aside.offer-card[data-offer-toast] .offer-body {
+  padding-block: 18px 16px;
+  padding-inline: 18px 16px;
+}
+
+aside.offer-card[data-offer-toast] .offer-form h2,
+aside.offer-card[data-offer-toast] .offer-done h2 {
+  margin-inline-end: 34px;
+  font: 700 1.12rem / 1.2 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+aside.offer-card[data-offer-toast] .offer-text,
+aside.offer-card[data-offer-toast] .offer-done p {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Fältet: ljusgrå botten utan synlig kant, röd kant när det har fokus */
+aside.offer-card[data-offer-toast] .offer-field input {
+  min-height: 46px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 0.95rem/1.4 var(--offer-font);
+}
+
+aside.offer-card[data-offer-toast] .offer-field input::placeholder {
+  color: #6b6661;
+  opacity: 1;
+}
+
+aside.offer-card[data-offer-toast] .offer-field input:hover {
+  background: #ebe6e2;
+}
+
+aside.offer-card[data-offer-toast] .offer-field input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+aside.offer-card[data-offer-toast] .offer-consent {
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+aside.offer-card[data-offer-toast] .offer-consent a,
+aside.offer-card[data-offer-toast] .offer-link-btn {
+  color: var(--accent-ink);
+}
+
+/* Rutan för samtycket: grå och rundad som i förebilden. Kanten (3,5:1 mot krämen) behövs för att den ska synas för alla. */
+aside.offer-card[data-offer-toast] .offer-consent input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 0;
+  border-radius: 6px;
+  background: #ddd9d3;
+  box-shadow: inset 0 0 0 1.5px #8c8680;
+}
+
+aside.offer-card[data-offer-toast] .offer-consent input:checked {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+aside.offer-card[data-offer-toast] .offer-consent input:checked::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+aside.offer-card[data-offer-toast] .offer-consent input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Knappen: röd pill med krämfärgad text, platt (som alla knappar på sajten) */
+aside.offer-card[data-offer-toast] .offer-submit {
+  min-height: 46px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  font: 700 0.95rem/1 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: 0;
+  filter: none;
+}
+
+aside.offer-card[data-offer-toast] .offer-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: none;
+  filter: none;
+}
+
+aside.offer-card[data-offer-toast] .offer-submit:disabled {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+aside.offer-card[data-offer-toast] .offer-submit:focus-visible,
+aside.offer-card[data-offer-toast] .offer-close:focus-visible,
+aside.offer-card[data-offer-toast] .offer-link-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+aside.offer-card[data-offer-toast] .offer-terms {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+aside.offer-card[data-offer-toast] .offer-error {
+  color: var(--danger-ink);
+}
+
+/* Stängknappen: en tryckyta på minst 44 px, mörk på krämen. z-index: 1 för att "Koden är på väg!" (kitets .offer-done, som har
+   en animation och därmed eget staplingsläge och ligger senare i sidan) inte ska ligga ovanpå knappen och ta trycket. */
+aside.offer-card[data-offer-toast] .offer-close {
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  background: rgba(26, 18, 14, 0.06);
+}
+
+aside.offer-card[data-offer-toast] .offer-close:hover {
+  color: var(--ink);
+  background: rgba(26, 18, 14, 0.12);
+}
+
+aside.offer-card[data-offer-toast] .offer-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Arabiska och persiska (höger till vänster): kitets biljett har ingen egen regel för det. Stubben hamnar till höger men kitets
+   hack i kanten (en mask) och stubbens rundade hörn är ritade från vänster, så de speglas här. E-postadressen är alltid
+   vänster till höger (annars visas "test@x.com" i fel ordning i ett höger-till-vänster-fält). */
+[dir='rtl'] aside.offer-card[data-offer-toast] .offer-ticket {
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+
+[dir='rtl'] aside.offer-card[data-offer-toast] .offer-stub {
+  border-radius: 0 16px 16px 0;
+}
+
+aside.offer-card[data-offer-toast] .offer-field input {
+  direction: ltr;
+}
+
+/* Telefon: kitet gör kortet så brett som skärmen (12 px luft) och stubben smalare. Måtten ovan gäller redan; här bara stubben. */
+@media (max-width: 640px) {
+  aside.offer-card[data-offer-toast] .offer-ticket {
+    --stub: 74px;
+  }
+
+  aside.offer-card[data-offer-toast] .offer-stub-percent {
+    font-size: 1.9rem;
+  }
+
+  aside.offer-card[data-offer-toast] .offer-stub-percent small {
+    font-size: 1rem;
+  }
+
+  aside.offer-card[data-offer-toast] .offer-stub-label {
+    letter-spacing: 0.04em;
+  }
+
+  aside.offer-card[data-offer-toast] .offer-body {
+    padding-block: 16px 14px;
+    padding-inline: 14px 12px;
+  }
+}
+
+/* Reducerad rörelse: kitet stänger redan av sin inglidning (`offer-card--still`); även flytten av hörnet vid lyft går utan övergång. */
+@media (prefers-reduced-motion: reduce) {
+  aside.offer-card[data-offer-toast] {
+    transition: none;
+  }
+}
+
+/* Hopfälld till en cirkel (owner 2026-12-05): stänger gästen rutan utan att ta koden döljer bryggan biljetten (offerToast.ts,
+   `data-offer-collapsed`) och lägger en rund knapp med rabatten ("10 %") i kortet: nere till vänster, ett tryck öppnar rutan igen.
+   Kitets egen flik `.offer-tab` (kitet gör kortet till den när gästen byter sida utan att ha rört formuläret, en gång per besök) har
+   samma utseende och plats, så att det är en och samma cirkel. Till vänster (inte vid textens början) också på arabiska och
+   persiska: Veckans erbjudande ligger nere till höger, och sidan är aldrig speglad där.
+   Färgerna är biljettens (röd med krämfärgad text 7,6:1) och en krämfärgad kant 2 px som skiljer cirkeln från den mörka sidan:
+   knappar har ingen skugga (buttonCss.test.ts), så kanten gör jobbet. Cirkeln är 56 px (48 px på telefon), över 44 px.
+   `--offer-bubble-lift` skrivs av bryggan när Veckans erbjudande eller cookie-rutan täcker hörnet (ett ark längst ned på
+   telefon), så att cirkeln ligger ovanför arket. z-index 40 som meddelandet och kitets flik: över Veckans erbjudande (36), under telefonmenyn (46). Cookie-rutan (42) ligger över
+   cirkeln, som därför lyfts över den (och erbjudandet visas ändå först efter cookie-svaret). */
+aside.offer-card[data-offer-collapsed] {
+  position: fixed;
+  inset: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  filter: none;
+  animation: none;
+  /* Kortet självt är bara en hållare: bara cirkeln tar emot tryck */
+  pointer-events: none;
+}
+
+aside.offer-card[data-offer-collapsed] > :not(.offer-bubble) {
+  display: none;
+}
+
+aside.offer-card:not([data-offer-collapsed]) > .offer-bubble {
+  display: none;
+}
+
+button.offer-bubble,
+button.offer-tab {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #fdfaf6;
+  border-radius: 50%;
+  background: #9e1d26;
+  color: #fdfaf6;
+  font: 800 15px/1 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: offer-bubble-in 0.28s ease-out both;
+  /* Lyft över Veckans erbjudande när det täcker hörnet (offerModal.ts skriver måttet): translate är en egen egenskap, så den
+     tonas utan att röra animationens transform (cirkeln glider alltså inte upp från rutans kant när den fälls ihop). */
+  translate: 0 calc(var(--offer-bubble-lift, 0px) * -1);
+  transition: translate 0.24s ease;
+}
+
+/* "10 %" är alltid i den ordningen: i höger-till-vänster-text (arabiska, persiska) flyttar procenttecknet annars till andra sidan
+   och det står "% 10". Gäller också kitets flik, vars text kitet skriver. */
+button.offer-bubble > span,
+button.offer-tab > span {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+button.offer-bubble:hover,
+button.offer-tab:hover {
+  background: #86171f;
+}
+
+button.offer-bubble:focus-visible,
+button.offer-tab:focus-visible {
+  outline: 3px solid #fdfaf6;
+  outline-offset: 3px;
+}
+
+/* Kitets flik ligger utanför kortet och har sin egen plats (vid kanten till höger): den flyttas till cirkelns */
+button.offer-tab {
+  position: fixed;
+  inset: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+
+@keyframes offer-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (max-width: 640px) {
+  button.offer-bubble,
+  button.offer-tab {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.offer-bubble,
+  button.offer-tab,
+  aside.offer-card[data-offer-collapsed] {
+    animation: none;
+    transition: none;
+  }
+}

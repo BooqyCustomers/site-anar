@@ -15,18 +15,21 @@ import {
   formatPhoneNational,
   getPublicMenuWithCategories,
   isApiConfigured,
+  useKeepTerms,
   useLocationInfo,
   useSite,
   useStickyCart,
 } from '@bookingsystemadvancedorg/site-kit'
+import { ANAR } from '../data/parkingData'
 import { glideTo } from '../lib/glide'
+import AddressField from './AddressField'
 import MenuPicker from './MenuPicker'
-import { INITIAL_FORM, NOTES_MAX, STEPS, currentStep, detailsDone, guestError, hasAddress, validate, whenWhereDone } from './form'
+import { INITIAL_FORM, NOTES_MAX, STEPS, currentStep, detailsDone, guestError, guestsProblem, hasAddress, validate, whenWhereDone } from './form'
 import type { FormState } from './form'
 import { DELAYS, QUICK_DELAY, dishesDone, guestsDone, partsDone } from './guidedFlow'
 import type { StepId, TargetId } from './guidedFlow'
 import { useGuidedScroll } from './useGuidedScroll'
-import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, buildUnits, hasAutoQuantities, quantities, selectionFields } from './selection'
+import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, buildUnits, quantities, selectionFields } from './selection'
 import type { Choice, Unit } from './selection'
 import '../styles/catering-builder.css'
 
@@ -46,9 +49,12 @@ const QUOTE_DEBOUNCE_MS = 350
 const EMPTY_MENU: cateringApi.CateringMenu = { dishes: [], packages: [] }
 const ERROR_ID = 'catering-error'
 const MISSING_ID = 'catering-missing'
+const GUESTS_ERROR_ID = 'catering-guests-error'
 /** Fälten i "När och var"; övriga fält med ett fel hör till "Dina uppgifter" (utom antal gäster och villkoret). */
 const WHEN_FIELDS: ReadonlySet<string> = new Set(['deliveryDate', 'deliveryTime', 'street', 'postalCode', 'city', 'equipmentReturn'])
 const kr = (ore: number | undefined) => cateringApi.kronor(ore)
+/** Restaurangen: adressförslagen börjar med träffar nära den (addressSearch.ts). */
+const RESTAURANT = { lat: ANAR.lat, lon: ANAR.lng }
 
 /** Vilket steg ett fält hör till: ändras det kan sidan gå vidare från det steget (useGuidedScroll.ts). */
 const STEP_OF: Partial<Record<keyof FormState, StepId>> = {
@@ -90,6 +96,8 @@ export default function CateringBuilder() {
   const info = useLocationInfo()
   const locationId = location.locationId
   const phoneText = info.phone ? formatPhoneNational(info.phone) : undefined
+  // Namnen på källan för adressförslagen översätts aldrig.
+  useKeepTerms(['OpenStreetMap', 'Photon'])
   const cartRef = useStickyCart<HTMLElement>()
   const whenRef = useRef<HTMLElement>(null)
   const detailsRef = useRef<HTMLElement>(null)
@@ -151,10 +159,15 @@ export default function CateringBuilder() {
   })
 
   const minGuests = settings?.minGuests ?? 1
+  // Booqy har ingen egen gräns för antal gäster, bara för portioner: varje gäst får minst en portion, så fler gäster än
+  // `maxPortions` går aldrig att beställa på webben (servern svarar "at most N portions"). Därför är den gränsen också taket för gäster.
+  const maxGuests = settings?.maxPortions ?? Infinity
   const guests = Number(form.guests) || 0
+  const guestMessage = guestsProblem(guests, minGuests, maxGuests, phoneText)
+  const guestsOk = guestsDone(guests, minGuests, maxGuests)
   const qty = quantities(units, choice, guests)
   const selected = qty.size
-  const fields = guests >= minGuests ? selectionFields(units, qty, guests) : null
+  const fields = guestsOk ? selectionFields(units, qty, guests) : null
   const address = form.fulfilment === 'delivery' && hasAddress(form) ? { street: form.street.trim(), postalCode: form.postalCode.trim(), city: form.city.trim() } : undefined
   const payload: cateringApi.QuoteInput | null = fields
     ? {
@@ -198,13 +211,13 @@ export default function CateringBuilder() {
 
   const earliest = quote?.earliestDate ?? cateringApi.firstDate(settings?.advanceDays ?? 0)
   const latest = cateringApi.firstDate(365)
-  const ready = selected > 0 && guests >= minGuests
+  const ready = selected > 0 && guestsOk
   const nextTier = cateringApi.nextTier(tiers, guests)
 
   // Sidan går vidare av sig själv när ett steg är klart: antal gäster, delar av menyn, rätter, När och var, Dina uppgifter
   // och sist Kalkylen med Skicka (useGuidedScroll.ts). Hooken ligger före de tidiga returerna nedan.
   const done: Record<StepId, boolean> = {
-    guests: guestsDone(guests, minGuests),
+    guests: guestsOk,
     parts: partsDone(units, choice),
     dishes: dishesDone(units, choice),
     when: whenWhereDone(form),
@@ -227,7 +240,8 @@ export default function CateringBuilder() {
 
   // Skicka förfrågan är avstängd tills allt är ifyllt, men går att trycka på: då rullar sidan till det som saknas och fältet får fokus.
   // (aria-disabled, inte disabled: en avstängd knapp tar inte emot något klick, och ett tangentbord kan inte nå den.)
-  const missing = validate(form, { guests, minGuests, selected, dates: { min: earliest, max: latest } })
+  const validation = { guests, minGuests, maxGuests, phone: phoneText, selected, dates: { min: earliest, max: latest } }
+  const missing = validate(form, validation)
   const complete = missing === null
 
   /** Rullar till den del av formuläret som felet hör till och sätter fokus i fältet. */
@@ -255,7 +269,7 @@ export default function CateringBuilder() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!settings) return
-    const problem = validate(form, { guests, minGuests, selected, dates: { min: earliest, max: latest } })
+    const problem = validate(form, validation)
     if (problem) {
       setMessage(problem.message)
       setProblemField(problem.field)
@@ -265,7 +279,8 @@ export default function CateringBuilder() {
     if (!form.equipmentReturn || !payload) return
     setBusy(true)
     try {
-      const notes = [form.notes.trim(), hasAutoQuantities(units, qty) ? ESTIMATE_NOTE : ''].filter(Boolean).join('\n\n')
+      // Alla mängder är sajtens uppskattning (gästen anger aldrig antal), så raden följer alltid med.
+      const notes = [form.notes.trim(), ESTIMATE_NOTE].filter(Boolean).join('\n\n')
       const created = await cateringApi.createRequest(locationId, {
         ...payload,
         customerType: form.customerType,
@@ -354,15 +369,18 @@ export default function CateringBuilder() {
               <input
                 inputMode="numeric"
                 value={form.guests}
-                {...field('guests', 'catering-guest-hint')}
+                {...field('guests', guestMessage ? GUESTS_ERROR_ID : undefined)}
+                // För få eller för många gäster: fältet blir rött och felet står under det så fort siffran är fel (inte först vid Skicka).
+                aria-invalid={guestMessage || problemField === 'guests' ? true : undefined}
                 onChange={(e) => update('guests', e.target.value.replace(/\D/g, '').slice(0, 4))}
                 // Enter går vidare till menyn i stället för att skicka formuläret; lämnas fältet går sidan vidare strax.
+                // Är siffran fel står felet redan under fältet, så det upprepas inte i kalkylen.
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter') return
                   e.preventDefault()
                   if (done.guests) advance('guests')
-                  else {
-                    setMessage(guests ? `Minst ${minGuests} gäster.` : 'Fyll i antal gäster.')
+                  else if (!guestMessage) {
+                    setMessage('Fyll i antal gäster.')
                     setProblemField('guests')
                   }
                 }}
@@ -370,16 +388,14 @@ export default function CateringBuilder() {
               />
             </label>
           </div>
-          <p className="order-hint" id="catering-guest-hint">
-            {`Minst ${minGuests} gäster${tiers.length > 0 ? ` · rabatt från ${Math.min(...tiers.map((t) => t.fromPortions))} gäster` : ''} · förberedelsetiden beror på antalet gäster`}
-          </p>
-          <p className="cb-intro">
-            Förrätt, varmrätt och efterrätt behöver inget antal: mängden räknas ut åt dig och du ser ett ungefärligt pris. Restaurangen skickar sedan en offert som du kan be att få ändrad innan du godkänner den.
-          </p>
+          {guestMessage && (
+            <p className="cb-guest-error" id={GUESTS_ERROR_ID} role="alert">
+              {guestMessage}
+            </p>
+          )}
           <MenuPicker
             units={units}
             choice={choice}
-            guests={guests}
             onChange={(c) => {
               touch(c.wanted !== choice.wanted ? 'parts' : 'dishes')
               setChoice(c)
@@ -433,10 +449,20 @@ export default function CateringBuilder() {
                 {delivery && (
                   <>
                     <div className="booking-grid">
-                      <label className="booking-field">
-                        Gatuadress
-                        <input autoComplete="street-address" value={form.street} {...field('street')} onChange={(e) => update('street', e.target.value)} />
-                      </label>
+                      <AddressField
+                        label="Gatuadress"
+                        value={form.street}
+                        near={RESTAURANT}
+                        inputProps={field('street')}
+                        onType={(v) => update('street', v)}
+                        onPick={(s) => {
+                          // En husadress fyller gata, postnummer och ort. En gata (utan nummer) fyller gatan och orten: gästen skriver numret,
+                          // och postnumret lämnas, eftersom en gata kan ha flera.
+                          update('street', s.kind === 'house' ? s.street : `${s.street} `)
+                          update('city', s.city)
+                          if (s.postalCode) update('postalCode', s.postalCode)
+                        }}
+                      />
                       <label className="booking-field">
                         Postnummer
                         <input autoComplete="postal-code" inputMode="numeric" value={form.postalCode} {...field('postalCode')} onChange={(e) => update('postalCode', e.target.value)} />
@@ -446,7 +472,7 @@ export default function CateringBuilder() {
                         <input autoComplete="address-level2" value={form.city} {...field('city')} onChange={(e) => update('city', e.target.value)} />
                       </label>
                     </div>
-                    <p className="order-hint">Leveranspriset räknas på vägavståndet från restaurangen.</p>
+                    <p className="order-hint">Leveranspriset räknas på vägavståndet från restaurangen. Adressförslagen kommer från OpenStreetMap (via Photon).</p>
                   </>
                 )}
                 <fieldset className="equipment-return">
@@ -579,7 +605,7 @@ export default function CateringBuilder() {
               {quoteError}
             </p>
           )}
-          {nextTier && guests >= minGuests && (
+          {nextTier && guestsOk && (
             <p className="cart-note">
               {`${nextTier.fromPortions - guests} gäster till ger ${nextTier.discountPercent} % rabatt.`}
             </p>

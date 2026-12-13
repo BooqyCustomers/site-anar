@@ -72,7 +72,58 @@
   /* Panoramisk rektangel: tydligt bredare än hög */
   aspect-ratio: 21 / 9;
   max-height: min(46vh, 26rem);
+  /* Samma golv före och efter att kartan hämtats, så att sidan inte hoppar när gästen trycker på knappen. På en smal skärm är
+     panoramaformatet bara ca 130 px högt, för lite för förklaringen och knappen. */
+  min-height: 11rem;
   touch-action: none;
+}
+
+/* Innan kartan visas: en ruta med en förklaring och en knapp (RestaurantMapSection.jsx), lika stor som kartan. */
+.home-map-frame--idle {
+  background: rgba(10, 6, 6, 0.55);
+  touch-action: auto;
+}
+
+.home-map-idle {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.9rem;
+  height: 100%;
+  padding: 1.25rem 1rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.home-map-idle-note {
+  max-width: 34rem;
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(0.9rem, 2.2vw, 1rem);
+  line-height: 1.5;
+  color: rgba(255, 245, 238, 0.9);
+}
+
+/* Klart glas med en hårfin kant (knappar är platta: ingen skugga, buttonCss.test.ts), minst 44 px hög */
+.home-map-load {
+  min-height: 44px;
+  padding: 0.65rem 1.6rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5e6d8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(201, 166, 107, 0.55);
+  border-radius: 999px;
+}
+
+.home-map-load:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.home-map-load:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
 }
 
 .home-map-iframe {

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { priceText, useBooqyMenu } from '../data/booqyMenu';
+import useWelcomeOfferInTheWay from '../hooks/useWelcomeOfferInTheWay';
+import { useCookieChoice } from '../lib/cookieChoice';
 import { useLanguage } from '../i18n/LanguageContext';
+import DishAllergens from './DishAllergens';
 import DishPhoto from './DishPhoto';
 import { dismissWeeklyOffer, isWeeklyOfferDismissed } from './weeklyOfferState';
 
@@ -33,10 +36,21 @@ export default function WeeklyOfferPopup() {
     setOpen(false);
   }, []);
 
+  // Stegvis (ägaren 2026-12-10): först cookie-rutan (CookieBanner.jsx), sedan välkomsterbjudandet (kitModulen offerToast.ts), och
+  // först när gästen har skrivit in sin e-post eller tryckt på krysset kommer den här rutan. Inget av dem ligger framme samtidigt:
+  // rutan väntar på cookie-svaret, på välkomsterbjudandet (om restaurangen har ett som kommer på den här sidan) och gömmer sig om
+  // gästen öppnar välkomsterbjudandet igen från cirkeln. Den visas en stund efter att det är dess tur.
+  const answered = useCookieChoice() !== null;
+  const welcomeInTheWay = useWelcomeOfferInTheWay();
+  const myTurn = answered && !welcomeInTheWay;
   useEffect(() => {
+    if (!myTurn) return undefined;
     const timer = window.setTimeout(() => setReady(true), SHOW_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+    return () => {
+      window.clearTimeout(timer);
+      setReady(false);
+    };
+  }, [myTurn]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -62,7 +76,7 @@ export default function WeeklyOfferPopup() {
     };
   }, [open, close]);
 
-  if (!offer || !open || !ready) return null;
+  if (!offer || !open || !ready || !myTurn) return null;
 
   return (
     <aside
@@ -94,6 +108,7 @@ export default function WeeklyOfferPopup() {
                   {price && <span className="weekly-offer-price">{price}</span>}
                 </h3>
                 {item.description && <p className="weekly-offer-desc">{item.description}</p>}
+                <DishAllergens item={item} />
               </div>
             </li>
           );

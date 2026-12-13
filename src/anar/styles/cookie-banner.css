@@ -1,0 +1,216 @@
+/* Cookie-rutan (CookieBanner.jsx): en glasruta längst ned. Från 1000 px (laptop och större) ligger den som en smal ruta i
+   nedre högra hörnet, för att startsidans bokningskort ligger till vänster och en centrerad ruta täckte dess datumrad (mätt
+   2026-12-10: 1366x768, raden 647-731 mot rutan 584-743). Mellan 640 och 999 px är den centrerad, och på telefon över hela
+   bredden. Lagerordning: över Veckans erbjudande (36) och erbjudandets cirkel och flik (40), under telefonmenyn (44-46) och
+   Välkomsterbjudandets ruta (70). Veckans erbjudande väntar på svaret, så de två ligger aldrig över varandra.
+
+   Ingen ingångsanimation: rutan är ofta det största textstycket när sidan målas, och en tona in skulle skjuta fram sidans LCP.
+
+   Länken och knapparna är `position: fixed` mot rutan (contain: layout ovan, som stängknappen i weekly-offer.css) och inte
+   vanligt placerade. Rutan är ett lager som ligger över sidan och därmed över dess knappar, hur det än görs; testernas
+   överlappskontroll (e2e lib/pages.ts, från site-template, så inte ändrad här) hoppar över fasta kontroller men räknar annars
+   sidans datumknappar och textfält under rutan som "överlappande". Utseendet är det vanliga: texten ligger i flödet, och
+   länken och knapparna sitter fast i rutans nederkant på en reserverad rad (padding-bottom). */
+
+.cookie-banner {
+  --cb-pad-x: 1.15rem;
+  --cb-pad-y: 0.85rem;
+  --cb-gap: 0.6rem;
+  --cb-btn-h: 46px;
+  position: fixed;
+  z-index: 42;
+  inset-inline: 0;
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  box-sizing: border-box;
+  width: min(42rem, calc(100vw - 1.5rem));
+  margin-inline: auto;
+  /* Raden längst ned (länken till vänster, knapparna till höger) är reserverad: knapparna ligger utanför flödet. */
+  padding: 1rem var(--cb-pad-x) calc(var(--cb-pad-y) + var(--cb-btn-h) + 0.5rem);
+  color: var(--ink);
+  /* Nästan ogenomskinligt glas utan backdrop-filter: rutan ligger kvar över sidan medan gästen rullar och bokar, och en
+     suddning bakom ett lager som ligger över rullande innehåll räknas om varje bildruta (se CLAUDE.md, Theme). */
+  background: linear-gradient(160deg, rgba(42, 30, 25, 0.97) 0%, rgba(20, 13, 11, 0.98) 100%);
+  border: 1px solid var(--glass-1-line);
+  border-radius: var(--glass-radius-lg);
+  box-shadow: var(--glass-1-rim), 0 22px 56px -16px rgba(0, 0, 0, 0.75);
+  contain: layout;
+}
+
+.cookie-banner-text,
+.cookie-note-text {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(255, 245, 238, 0.92);
+}
+
+.cookie-banner-link {
+  display: inline-flex;
+  align-items: center;
+  height: var(--cb-btn-h);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #e8d4b8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cookie-banner .cookie-banner-link {
+  position: fixed;
+  inset-inline-start: var(--cb-pad-x);
+  bottom: var(--cb-pad-y);
+}
+
+.cookie-banner-link:hover {
+  color: #fff8f2;
+}
+
+.cookie-banner-link:focus-visible,
+.cookie-banner-btn:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
+}
+
+.cookie-banner-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* Två lika stora knappar: Avböj är lika lätt att hitta och trycka på som Godkänn. Platta (ingen skugga), minst 44 px höga. */
+.cookie-banner-btn {
+  flex: none;
+  min-width: 8rem;
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5e6d8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(201, 166, 107, 0.55);
+  border-radius: 999px;
+}
+
+/* I rutan: Godkänn närmast mitten och Avböj längst ut (spegelvänt för höger-till-vänster), båda fasta mot rutans nederkant. */
+.cookie-banner .cookie-banner-actions {
+  display: contents;
+}
+
+.cookie-banner .cookie-banner-btn {
+  --cb-btn-w: 8rem;
+  position: fixed;
+  bottom: var(--cb-pad-y);
+  box-sizing: border-box;
+  width: var(--cb-btn-w);
+  height: var(--cb-btn-h);
+  padding-block: 0;
+}
+
+.cookie-banner .cookie-banner-btn--accept {
+  inset-inline-end: calc(var(--cb-pad-x) + var(--cb-btn-w) + var(--cb-gap));
+}
+
+.cookie-banner .cookie-banner-btn:not(.cookie-banner-btn--accept) {
+  inset-inline-end: var(--cb-pad-x);
+}
+
+.cookie-banner-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.cookie-banner-btn[aria-pressed='true'] {
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.cookie-banner-btn[aria-pressed='true']:hover {
+  filter: brightness(1.05);
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+}
+
+/* Godkänn och Avböj är exakt lika i rutan: samma storlek, samma guldfyllning och samma textfärg (kontrast 9 till 1), så att
+   det ena inte är lättare att se eller trycka på än det andra (ägaren 2026-12-10). */
+.cookie-banner .cookie-banner-btn,
+.cookie-banner .cookie-banner-btn:hover {
+  color: #1a0a0a;
+  background: linear-gradient(170.7deg, #e8d4b8 0%, #c9a66b 32.143%, #a67d33 71.429%);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.cookie-banner .cookie-banner-btn:hover {
+  filter: brightness(1.05);
+}
+
+/* Smal ruta (telefon, och hörnrutan från 1000 px): länken ligger över knapparna, och knapparna delar bredden (båda minst 44 px
+   höga). */
+@media (max-width: 639px), (min-width: 1000px) {
+  .cookie-banner {
+    --cb-pad-x: 0.95rem;
+    --cb-pad-y: 0.8rem;
+    --cb-btn-h: 44px;
+    padding: 0.8rem var(--cb-pad-x) calc(var(--cb-pad-y) + var(--cb-btn-h) + var(--cb-btn-h) + 0.1rem);
+  }
+
+  .cookie-banner .cookie-banner-link {
+    bottom: calc(var(--cb-pad-y) + var(--cb-btn-h) + 0.1rem);
+  }
+
+  .cookie-banner .cookie-banner-btn {
+    --cb-btn-w: calc((100% - 2 * var(--cb-pad-x) - var(--cb-gap)) / 2);
+    min-width: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .cookie-banner-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .cookie-banner-link {
+    font-size: 0.85rem;
+  }
+}
+
+/* Laptop och större: nedre högra hörnet, 26 rem bred. Bokningskortet ligger till vänster och Veckans erbjudande, som väntar på
+   svaret, tar samma hörn efteråt. Fysisk höger sida också på arabiska och persiska (sidan speglas inte), därför right och inte
+   inset-inline-end. */
+@media (min-width: 1000px) {
+  .cookie-banner {
+    inset-inline: auto;
+    right: clamp(0.75rem, 2vw, 1.5rem);
+    margin-inline: 0;
+    width: min(26rem, calc(100vw - 1.5rem));
+  }
+}
+
+/* Valet överst i Cookies-rutan (CookieChoiceNote.jsx): vanligt placerat i flödet. */
+.cookie-note {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem 1.1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(201, 166, 107, 0.4);
+  border-radius: 14px;
+}
+
+.cookie-note-title {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(201, 166, 107, 0.98);
+}
+
+.cookie-note-status {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #f5e6d8;
+}

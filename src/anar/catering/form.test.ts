@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, NO_CONSENT } from '@bookingsystemadvancedorg/site-kit'
-import { INITIAL_FORM, currentStep, guestError, hasAddress, showDate, validate } from './form'
+import { INITIAL_FORM, currentStep, guestError, guestsProblem, hasAddress, showDate, validate } from './form'
 import type { FormState } from './form'
 
 const dates = { min: '2026-11-25', max: '2027-11-20' }
@@ -37,6 +37,16 @@ describe('validate', () => {
     expect(validate({ ...complete, email: 'anna@' }, ctx)?.field).toBe('email')
     expect(validate({ ...complete, phone: '0701234567' }, ctx)?.field).toBe('phone')
     expect(validate({ ...complete, accept: false }, ctx)).toEqual({ field: 'accept', message: 'Godkänn villkoren för att skicka förfrågan.' })
+  })
+
+  it('stops at too many guests, with the maximum and a call to the restaurant (the phone number when it is known)', () => {
+    const over = { ...ctx, guests: 301, maxGuests: 300 }
+    expect(validate(complete, over)).toEqual({ field: 'guests', message: 'Max 300 gäster. För fler gäster, vänligen ring restaurangen.' })
+    expect(validate(complete, { ...over, phone: '013-123 45 67' })?.message).toBe(
+      'Max 300 gäster. För fler gäster, vänligen ring restaurangen på 013-123 45 67.',
+    )
+    expect(validate(complete, { ...ctx, guests: 300, maxGuests: 300 })).toBeNull()
+    expect(validate(complete, { ...ctx, guests: 5000 })).toBeNull() // utan känd gräns stoppas inget här
   })
 
   it('needs no address for pickup', () => {
@@ -76,6 +86,25 @@ describe('helpers', () => {
     expect(currentStep({ ...INITIAL_FORM, deliveryDate: '2026-12-01' }, true)).toBe(2)
     expect(currentStep({ ...complete, name: '', email: '', phone: '' }, true)).toBe(3)
     expect(currentStep(complete, true)).toBe(4)
+  })
+})
+
+describe('guestsProblem', () => {
+  it('is no problem for an empty field or a number between the minimum and the maximum, inclusive', () => {
+    expect(guestsProblem(0, 15, 300)).toBeNull()
+    expect(guestsProblem(15, 15, 300)).toBeNull()
+    expect(guestsProblem(300, 15, 300)).toBeNull()
+  })
+
+  it('names the minimum under it and the maximum over it', () => {
+    expect(guestsProblem(14, 15, 300)).toBe('Minst 15 gäster.')
+    expect(guestsProblem(1, 15, 300)).toBe('Minst 15 gäster.')
+    expect(guestsProblem(301, 15, 300)).toBe('Max 300 gäster. För fler gäster, vänligen ring restaurangen.')
+    expect(guestsProblem(301, 15, 300, '013-123 45 67')).toBe('Max 300 gäster. För fler gäster, vänligen ring restaurangen på 013-123 45 67.')
+  })
+
+  it('has no maximum when it is not known', () => {
+    expect(guestsProblem(9999, 15, Infinity)).toBeNull()
   })
 })
 

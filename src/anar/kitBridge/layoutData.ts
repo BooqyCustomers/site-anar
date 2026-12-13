@@ -26,3 +26,9 @@ export function seatsByTable(layout: ActiveLayout): Map<string, number> {
   }
   return seats
 }
+
+/** Bordens nummer eller egna etiketter (elementId -> "1", "2", "Fönsterbordet"), som kitet och admin räknar dem. */
+export function tableLabels(layout: ActiveLayout): Map<string, string> {
+  const tables = layout.elements.filter((el): el is layoutApi.LayoutTableElement => el.type === 'table')
+  return layoutApi.labelTables(tables)
+}

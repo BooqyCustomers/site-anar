@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Select, useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
+import { Select, formatPhoneNational, phoneHref, useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
+import OpeningHoursContent from '../components/OpeningHoursContent';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const SUBJECT_OPTIONS = [
@@ -12,7 +13,7 @@ const SUBJECT_OPTIONS = [
 export default function KontaktPage() {
   const { t } = useLanguage();
   // Meddelandet går till platsens e-post i Booqy (gästens e-postprogram öppnas).
-  const { email: CONTACT_EMAIL } = useLocationInfo();
+  const { email: CONTACT_EMAIL, phone: CONTACT_PHONE, address: CONTACT_ADDRESS } = useLocationInfo();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -44,7 +45,45 @@ export default function KontaktPage() {
           <p className="kontakt-page-intro">{t('kontakt.intro')}</p>
         </header>
 
-        <form className="kontakt-form" onSubmit={handleSubmit}>
+        {/* Uppgifterna överst (ägaren 2026-12-10): den som bara vill ringa eller hitta hit slipper skriva ett meddelande. Allt
+            kommer från Booqy (useLocationInfo och platsens veckotider); namn, adress och nummer översätts inte. */}
+        <section className="kontakt-info" aria-labelledby="kontakt-info-title">
+          <h2 className="kontakt-info-title" id="kontakt-info-title">
+            {t('kontakt.infoTitle')}
+          </h2>
+          <dl className="kontakt-info-list">
+            {CONTACT_PHONE && (
+              <div className="kontakt-info-row">
+                <dt>{t('kontakt.phone')}</dt>
+                <dd>
+                  <a className="kontakt-info-link" href={phoneHref(CONTACT_PHONE)} translate="no">
+                    {formatPhoneNational(CONTACT_PHONE)}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {CONTACT_EMAIL && (
+              <div className="kontakt-info-row">
+                <dt>{t('kontakt.email')}</dt>
+                <dd>
+                  <a className="kontakt-info-link" href={`mailto:${CONTACT_EMAIL}`} translate="no">
+                    {CONTACT_EMAIL}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {CONTACT_ADDRESS && (
+              <div className="kontakt-info-row">
+                <dt>{t('kontakt.address')}</dt>
+                <dd translate="no">{CONTACT_ADDRESS}</dd>
+              </div>
+            )}
+          </dl>
+          <h3 className="kontakt-info-subtitle">{t('hours.title')}</h3>
+          <OpeningHoursContent className="kontakt-info-hours" staticSections />
+        </section>
+
+        <form className="kontakt-form" onSubmit={handleSubmit} aria-label={t('kontakt.formTitle')}>
           <div className="kontakt-form-field">
             <label htmlFor="kontakt-name">{t('kontakt.name')}</label>
             <input

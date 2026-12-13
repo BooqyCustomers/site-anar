@@ -122,8 +122,11 @@ describe('Header fit', () => {
     }
     expect(burger()).toHaveAttribute('aria-hidden', 'true')
     expect(burger()).toHaveAttribute('inert')
-    expect(within(header()).getByRole('link', { name: 'Drinkmeny' })).toBeInTheDocument()
+    expect(within(header()).getByRole('link', { name: 'Catering' })).toBeInTheDocument()
     expect(within(header()).getByRole('button', { name: 'Öppettider' })).toBeInTheDocument()
+    // Drinkmeny ligger under "Mer" (granskningen 2026-12-10, punkt 20; ägaren hade den utanför navet 2026-11-30), inte som egen länk i raden
+    expect(within(header()).getByRole('button', { name: 'Mer' })).toBeInTheDocument()
+    expect(within(header()).getByRole('link', { name: 'Drinkmeny', hidden: true }).closest('.site-header-more-list')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Öppna meny' })).not.toBeInTheDocument()
   })
 
@@ -163,7 +166,8 @@ describe('Header fit', () => {
     renderHeader()
     const rowLinks = [...leftNav().querySelectorAll('a'), ...rightNav().querySelectorAll('a')].map((a) => a.textContent)
     const panel = within(drawer())
-    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(rowLinks)
+    // först det man gör (här bara Beställ mat: planen i testet har varken bokning eller avhämtning), sedan raden
+    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Beställ mat', ...rowLinks])
     expect(panel.getByRole('button', { name: 'Öppettider', hidden: true })).toBeInTheDocument()
   })
 

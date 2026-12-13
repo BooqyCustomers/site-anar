@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import DishAllergens from '../components/DishAllergens';
 import DishPhoto from '../components/DishPhoto';
 import { MenuState } from '../components/MenyCategoryPage';
 import { descriptionParts, priceText, useBooqyMenu } from '../data/booqyMenu';
@@ -48,6 +49,7 @@ export default function KolgrillPage() {
                     </p>
                   ))}
                   {note && <p className="kolgrill-dish-note">{note}</p>}
+                  <DishAllergens item={d} />
                 </article>
               );
             })}

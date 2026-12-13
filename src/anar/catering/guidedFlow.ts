@@ -41,15 +41,14 @@ export function wantedRoles(units: readonly Unit[], choice: Choice): Role[] {
   return GROUPS.filter(({ role }) => choice.wanted.has(role) && units.some((u) => u.role === role)).map(({ role }) => role)
 }
 
-/** Antal valda rätter i en del (för "Övrigt": rätter med ett antal ifyllt). */
+/** Antal valda rätter i en del. */
 function pickedIn(units: readonly Unit[], choice: Choice, role: Role): number {
-  return role === 'other'
-    ? units.filter((u) => u.role === 'other' && (choice.otherQty[u.id] ?? 0) > 0).length
-    : units.filter((u) => u.role === role && choice.picked.has(u.id)).length
+  return units.filter((u) => u.role === role && choice.picked.has(u.id)).length
 }
 
-/** Antal gäster är ifyllt och når minimum. */
-export const guestsDone = (guests: number, minGuests: number): boolean => guests > 0 && guests >= minGuests
+/** Antal gäster är ifyllt och ligger mellan minimum och maximum. */
+export const guestsDone = (guests: number, minGuests: number, maxGuests = Infinity): boolean =>
+  guests > 0 && guests >= minGuests && guests <= maxGuests
 
 /** Gästen har valt minst en del av menyn att välja rätter i. */
 export const partsDone = (units: readonly Unit[], choice: Choice): boolean => wantedRoles(units, choice).length > 0

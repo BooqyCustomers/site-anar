@@ -20,6 +20,8 @@ export default function DishPhoto({ item }) {
       className="dish-photo"
       src={src}
       alt=""
+      width={144}
+      height={108}
       loading="lazy"
       decoding="async"
       style={{ '--dish-photo-position': menuImagePosition(item.imageFocus) }}

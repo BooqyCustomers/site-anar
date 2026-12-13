@@ -12,10 +12,10 @@ describe('pointer', () => {
 
     // index.css is the last CSS import in main.tsx, and stable.css is the last file index.css imports
     const main = read('./main.tsx')
-    const imports = main.split('\n').filter((l) => /^import '.*\.css'/.test(l))
+    const imports = main.split(/\r?\n/).filter((l) => /^import '.*\.css'/.test(l))
     expect(imports.at(-1)).toBe("import './anar/styles/index.css'")
     const index = read('./anar/styles/index.css')
-    const parts = index.split('\n').filter((l) => /^@import/.test(l))
+    const parts = index.split(/\r?\n/).filter((l) => /^@import/.test(l))
     expect(parts.at(-1)).toBe("@import './stable.css';")
   })
 

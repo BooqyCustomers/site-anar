@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet';
+import { useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import logoImg from '../images/logo.png';
+import logoImg from '../images/logo.webp';
 import 'leaflet/dist/leaflet.css';
 import { ANAR, PARKING_LOTS } from '../data/parkingData';
 
@@ -43,6 +44,8 @@ function mapsPlaceUrl(address) {
 }
 
 export default function ParkingMap() {
+  // Adressen är restaurangens i Booqy; koordinaterna finns inte i Booqy och står kvar i parkingData.js.
+  const address = useLocationInfo().address || ANAR.address;
   const fitPoints = useMemo(
     () => [{ lat: ANAR.lat, lng: ANAR.lng }, ...PARKING_LOTS.map((l) => ({ lat: l.lat, lng: l.lng }))],
     []
@@ -82,9 +85,9 @@ export default function ParkingMap() {
           <Popup>
             <strong>{ANAR.label}</strong>
             <br />
-            {ANAR.address}
+            {address}
             <br />
-            <a href={mapsPlaceUrl(ANAR.address)} target="_blank" rel="noopener noreferrer">
+            <a href={mapsPlaceUrl(address)} target="_blank" rel="noopener noreferrer">
               Google Maps
             </a>
           </Popup>
@@ -109,7 +112,7 @@ export default function ParkingMap() {
       {tilesBroken && (
         <p className="parking-page-map-fallback" role="status">
           Kartan kunde inte laddas just nu.{' '}
-          <a href={mapsPlaceUrl(ANAR.address)} target="_blank" rel="noopener noreferrer">
+          <a href={mapsPlaceUrl(address)} target="_blank" rel="noopener noreferrer">
             Öppna Anar i Google Maps
           </a>
         </p>

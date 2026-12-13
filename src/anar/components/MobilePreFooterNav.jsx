@@ -22,11 +22,7 @@ export default function MobilePreFooterNav() {
     <nav className="mobile-pre-footer" aria-label={t('a11y.preFooterNav')}>
       <div className="mobile-pre-footer-hours">
         <p className="mobile-pre-footer-hours-heading">{t('hours.title')}</p>
-        <OpeningHoursContent
-          className="opening-hours--mobile-pre-footer"
-          sectionIds={['restaurant', 'lunch', 'middag']}
-          accordion
-        />
+        <OpeningHoursContent className="opening-hours--mobile-pre-footer" accordion />
       </div>
       <ul className="mobile-pre-footer-links">
         {LINKS.map((item) => (

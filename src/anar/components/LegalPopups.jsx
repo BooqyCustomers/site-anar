@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SkelCard, sitePages } from '@bookingsystemadvancedorg/site-kit';
 import { useLanguage } from '../i18n/LanguageContext';
+import CookieChoiceNote from './CookieChoiceNote';
 
 /**
  * Integritetspolicyn, cookies och bokningsvillkoren öppnas som popup över sidan gästen står på,
@@ -103,6 +104,7 @@ function LegalDialog({ path, hash, onClose }) {
         </button>
       </div>
       <div className="legal-dialog-body" ref={bodyRef} tabIndex={0}>
+        {path === '/cookies' && <CookieChoiceNote />}
         <Suspense fallback={<SkelCard label="Hämtar sidan" lines={6} />}>
           <Page />
           <ScrollToHash hash={hash} root={bodyRef} />

@@ -115,13 +115,25 @@ export const whenWhereDone = (f: FormState): boolean => whenWhereProblem(f, { mi
 /** "Dina uppgifter" är ifyllt (samma krav som valideringen vid Skicka). */
 export const detailsDone = (f: FormState): boolean => detailsProblem(f) === null
 
+/**
+ * Felet för ett antal gäster utanför gränserna, eller null (också för ett tomt fält: det är inget fel förrän gästen skickar).
+ * Hela meningen är en enda sträng, så att översättningen får den som en helhet.
+ */
+export function guestsProblem(guests: number, minGuests: number, maxGuests: number, phone?: string): string | null {
+  if (!guests) return null
+  if (guests < minGuests) return `Minst ${minGuests} gäster.`
+  if (guests > maxGuests) return `Max ${maxGuests} gäster. För fler gäster, vänligen ring restaurangen${phone ? ` på ${phone}` : ''}.`
+  return null
+}
+
 /** Första felet i formuläret, i den ordning gästen fyller i det, eller null. */
 export function validate(
   f: FormState,
-  ctx: { guests: number; minGuests: number; selected: number; dates: { min: string; max: string } },
+  ctx: { guests: number; minGuests: number; maxGuests?: number; phone?: string; selected: number; dates: { min: string; max: string } },
 ): Problem | null {
   if (!ctx.guests) return problem('guests', 'Fyll i antal gäster.')
-  if (ctx.guests < ctx.minGuests) return problem('guests', `Minst ${ctx.minGuests} gäster.`)
+  const guestsError = guestsProblem(ctx.guests, ctx.minGuests, ctx.maxGuests ?? Infinity, ctx.phone)
+  if (guestsError) return problem('guests', guestsError)
   if (ctx.selected === 0) return problem(null, 'Välj minst en maträtt eller dryck.')
   const early = whenWhereProblem(f, ctx.dates) ?? detailsProblem(f)
   if (early) return early

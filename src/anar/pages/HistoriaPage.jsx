@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useKeepTerms } from '@bookingsystemadvancedorg/site-kit';
-import foundersImg from '../images/aboutus/MustafaAndShima.png';
+import foundersImg from '../images/aboutus/MustafaAndShima.webp';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const CORREN_ARTICLE =
@@ -63,8 +63,8 @@ export default function HistoriaPage() {
             <img
               src={foundersImg}
               alt={t('historia.media.alt')}
-              width={960}
-              height={640}
+              width={980}
+              height={551}
               loading="lazy"
               decoding="async"
               className="historia-img"

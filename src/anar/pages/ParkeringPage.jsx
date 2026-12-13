@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useKeepTerms } from '@bookingsystemadvancedorg/site-kit';
+import { useKeepTerms, useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
 import ParkingMap from '../components/ParkingMap';
 import { ANAR, PARKING_LOTS } from '../data/parkingData';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -9,12 +9,14 @@ function mapsPlaceUrl(address) {
 }
 
 // Parkeringarnas namn och adresser översätts aldrig: tjänsten ändrar annars gatunamn (Barnhemsgatan blev
-// Ornhemsgatan) och tappar ö:et i Linköping.
-const KEEP = [ANAR.address, ...PARKING_LOTS.flatMap((l) => [l.name, l.address])];
+// Ornhemsgatan) och tappar ö:et i Linköping. Restaurangens egen adress (från Booqy) läggs till i sidan.
+const LOT_TERMS = PARKING_LOTS.flatMap((l) => [l.name, l.address]);
 
 export default function ParkeringPage() {
   const { t } = useLanguage();
-  useKeepTerms(KEEP);
+  const address = useLocationInfo().address || ANAR.address;
+  const keep = useMemo(() => [address, ...LOT_TERMS], [address]);
+  useKeepTerms(keep);
   const sorted = useMemo(
     () => [...PARKING_LOTS].sort((a, b) => a.distanceM - b.distanceM),
     []

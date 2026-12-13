@@ -1,0 +1,155 @@
+/* Rättens foto som går att förstora (components/DishPhotoZoom.tsx): en liten bild som är en knapp, och en inbyggd <dialog>
+   med den stora bilden över sidan. Laddas tillsammans med komponenten. Inget pekarbyte (stable.css), och knappen är platt:
+   inga skuggor under den, bara en kant och en liten lupp i hörnet som visar att bilden går att förstora. */
+
+.photo-zoom {
+  position: relative;
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  /* Minst 44 px att trycka på, också när bilden är mindre (den är större än så, men ramen ska aldrig vara mindre) */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  color: #fff;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.photo-zoom:focus-visible {
+  outline: 2px solid var(--focus-ring, #f5e6d8);
+  outline-offset: 2px;
+}
+
+.photo-zoom:hover .dish-photo {
+  filter: brightness(1.12);
+}
+
+.photo-zoom-icon {
+  position: absolute;
+  inset-inline-end: 4px;
+  bottom: 4px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  pointer-events: none;
+  color: #fff;
+  background: rgba(10, 6, 6, 0.72);
+  border-radius: 999px;
+}
+
+/* Rutan: fyller skärmen, bilden mitt i. Bakgrunden är det som går att trycka på för att stänga. */
+.photo-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  overflow: hidden;
+  /* Ett finger i rutan rullar inte sidan bakom */
+  touch-action: none;
+  overscroll-behavior: contain;
+  color: var(--ink, #fff8f2);
+  background: transparent;
+  border: 0;
+}
+
+/* display sätts bara när rutan är öppen, annars skulle den synas även när den är stängd */
+.photo-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.photo-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+
+.photo-dialog-figure {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  max-width: 100%;
+  margin: 0;
+}
+
+.photo-dialog-img {
+  display: block;
+  width: auto;
+  height: auto;
+  /* Hela bilden syns, aldrig beskuren, och en liten bild förstoras till något att titta på */
+  min-width: min(100%, 22rem);
+  max-width: min(100%, 64rem);
+  max-height: calc(100dvh - 7.5rem);
+  object-fit: contain;
+  background: rgba(255, 248, 242, 0.06);
+  border: 1px solid rgba(201, 166, 107, 0.4);
+  border-radius: 14px;
+}
+
+.photo-dialog-figure figcaption {
+  max-width: 100%;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(201, 166, 107, 0.98);
+  overflow-wrap: break-word;
+}
+
+.photo-dialog-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  margin: 0;
+  color: rgba(255, 248, 242, 0.95);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.photo-dialog-close:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+}
+
+.photo-dialog-close:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .photo-dialog {
+    padding: 8px;
+  }
+
+  .photo-dialog-img {
+    max-height: calc(100dvh - 8rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo-dialog[open] .photo-dialog-figure {
+    animation: photo-dialog-in 0.22s ease-out;
+  }
+
+  @keyframes photo-dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}

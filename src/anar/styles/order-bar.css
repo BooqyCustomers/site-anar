@@ -62,3 +62,93 @@
   justify-content: center;
 }
 
+
+/* Valet Avhämtning / Leverans på de två beställningssidorna (OrderBar.jsx): en glaskapsel med två länkar,
+   den sida man står på är guld. Platt som övriga knappar (ingen glöd, ingen lyftning). */
+.order-bar-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background:
+    radial-gradient(140% 120% at 0% 0%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%),
+    rgba(14, 8, 8, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  -webkit-backdrop-filter: var(--glass-blur, blur(10px));
+  backdrop-filter: var(--glass-blur, blur(10px));
+}
+
+.order-bar-switch-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.21;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em; /* jämnar ut spärrningen efter sista bokstaven */
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: rgba(255, 248, 242, 0.95);
+  padding: 0.5rem clamp(1rem, 2.2vw, 1.9rem);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.order-bar-switch-option:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.order-bar-switch-option[aria-current='page'] {
+  color: #1a0a0a;
+  background: linear-gradient(180deg, #f0dcb1 0%, #c9a66b 52%, #a8812f 100%);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.order-bar-switch-option:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 2px;
+}
+
+/* Telefon (ägaren 2026-12-10): raden ovanför innehållet är kompakt. På undersidor visas bara Boka bord (och på
+   beställningssidorna bara valet Avhämtning/Leverans); Beställ mat finns först i telefonmenyn. Startsidan behåller Beställ mat,
+   för där finns ingen annan väg till menyn. */
+@media (max-width: 639px) {
+  .order-bar {
+    padding: 0.5rem 1rem 0.6rem;
+  }
+
+  .order-bar-cta {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.55rem 1.6rem;
+    font-size: 1.1rem;
+  }
+
+  .order-bar--sub .order-bar-cta--order,
+  .order-bar--order-page .order-bar-cta--book {
+    display: none;
+  }
+}
+
+/* 320 px: valet Avhämtning / Leverans fick 1 px sidled rullning (322 px bred kapsel i en 320 px bred sida). Mindre spärrning
+   och luft i valen, så ryms det (på 360 px och uppåt syns ingen skillnad). */
+@media (max-width: 359px) {
+  .order-bar-switch {
+    max-width: 100%;
+  }
+
+  .order-bar-switch-option {
+    padding-inline: 0.7rem;
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
+  }
+}

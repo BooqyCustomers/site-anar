@@ -10,10 +10,13 @@ import DrinkMenyPage from './anar/pages/DrinkMenyPage'
 import DagensLunchPage from './anar/pages/DagensLunchPage'
 import KolgrillPage from './anar/pages/KolgrillPage'
 import HistoriaPage from './anar/pages/HistoriaPage'
-import ParkeringPage from './anar/pages/ParkeringPage'
 import KontaktPage from './anar/pages/KontaktPage'
 import BestallHemPage from './anar/pages/BestallHemPage'
 import CateringPage from './anar/pages/CateringPage'
+import NotFoundPage from './anar/pages/NotFoundPage'
+import HideLunchFromOrder from './anar/components/HideLunchFromOrder'
+import EarlyGiftCard from './anar/components/EarlyGiftCard'
+import GiftCodeFormatting from './anar/components/GiftCodeFormatting'
 
 // Flödena hämtas först när gästen öppnar dem (Anars egna sidor och startsidan
 // är med från början); SiteLayout visar ett skelett under tiden.
@@ -22,6 +25,8 @@ const ManageBooking = lazy(sitePages.manageBooking)
 const OrderFlow = lazy(sitePages.order)
 const Kassan = lazy(sitePages.kassan)
 const OrderStatus = lazy(sitePages.orderStatus)
+// Parkering har en egen karta (Leaflet, ca 250 kB packat) som ingen annan sida behöver: den hämtas först när sidan öppnas.
+const ParkeringPage = lazy(() => import('./anar/pages/ParkeringPage'))
 // Anars cateringformulär (kryssa i vad du vill ha); gästens sida efteråt är kitets.
 const CateringFlow = lazy(() => import('./anar/catering/CateringBuilder'))
 const CateringRequest = lazy(sitePages.cateringRequest)
@@ -88,7 +93,7 @@ function App() {
           {cateringLive && <Route path="catering" element={<CateringFlow />} />}
           <Route path="catering/:locationId/:requestId" element={<CateringRequest />} />
           {giftCards && <Route path="presentkort" element={<GiftCards />} />}
-          {giftCards && <Route path="presentkort/saldo" element={<GiftCardBalance />} />}
+          {giftCards && <Route path="presentkort/saldo" element={<><GiftCardBalance /><GiftCodeFormatting /></>} />}
           {queue && <Route path="ko" element={<Queue />} />}
           {events && <Route path="evenemang" element={<Events />} />}
           {events && <Route path="evenemang/:eventId" element={<EventDetail />} />}
@@ -97,17 +102,27 @@ function App() {
           <Route path="integritetspolicy" element={<PrivacyPolicy />} />
           <Route path="cookies" element={<CookiePolicy />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )
 }
 
-/** /bestall: en gammal QR-kod från ett bord leder till kassan; annars avhämtning (med beställning i planen). */
+/**
+ * /bestall: en gammal QR-kod från ett bord leder till kassan; annars avhämtning (med beställning i planen), utan
+ * Lunch buffe, som inte går att beställa för avhämtning (HideLunchFromOrder).
+ */
 function Bestall({ order, kassan }: { order: ReactNode; kassan: ReactNode }) {
   const { search } = useLocation()
   if (isTableQrLink(search)) return kassan
-  return order ?? <Navigate to="/" replace />
+  if (!order) return <Navigate to="/" replace />
+  return (
+    <>
+      {order}
+      <HideLunchFromOrder />
+      <EarlyGiftCard />
+    </>
+  )
 }
 
 export default App

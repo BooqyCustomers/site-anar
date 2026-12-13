@@ -2,8 +2,9 @@ import type { MenuCategoryEntry, PublicMenuItem, cateringApi } from '@bookingsys
 
 /**
  * Cateringvalet: gästen kryssar i rätter och drycker, och mängden per rätt
- * räknas ut åt dem (visas inte). Här finns bara logiken, utan React, så att
- * den går att testa för sig. CateringBuilder.tsx ritar och skickar.
+ * räknas ut åt dem (visas inte, ägaren 2026-12-02: gästen väljer aldrig antal).
+ * Här finns bara logiken, utan React, så att den går att testa för sig.
+ * CateringBuilder.tsx ritar och skickar.
  */
 
 /** Vilken sorts rätt: styr hur mängden räknas ut. */
@@ -22,11 +23,9 @@ export interface Unit {
   /** Paketets rätter, för visning. */
   includes?: string[]
   minGuests?: number
-  /** Foto från vanliga menyn när rätten finns där under samma namn. */
+  /** Rättens foto: cateringrättens eget, annars vanliga menyns rätt med samma namn. */
   photo?: { imageKey: string | null; imageFocus?: { x: number; y: number } | null }
 }
-
-export type DrinkMode = 'perGuest' | 'custom'
 
 export interface Choice {
   /**
@@ -35,16 +34,11 @@ export interface Choice {
    * i den kvar, och kommer tillbaka om delen väljs igen.
    */
   wanted: ReadonlySet<Role>
-  /** Valda förrätter, huvudrätter, efterrätter, drycker och paket (inte "övrigt"). */
+  /** Det gästen kryssat: paket, förrätter, varmrätter, efterrätter, drycker och övrigt. Inget antal anges. */
   picked: ReadonlySet<string>
-  /** Drycker: en av varje per gäst, eller gästens egna antal. */
-  drinkMode: DrinkMode
-  drinkQty: Readonly<Record<string, number>>
-  /** "Övrigt" (sidorätter m.m.): gästen anger antal själv, ingen automatik. */
-  otherQty: Readonly<Record<string, number>>
 }
 
-export const EMPTY_CHOICE: Choice = { wanted: new Set(), picked: new Set(), drinkMode: 'perGuest', drinkQty: {}, otherQty: {} }
+export const EMPTY_CHOICE: Choice = { wanted: new Set(), picked: new Set() }
 
 /** Servern tar högst så här många av en rätt (samma gräns som kitets antalsfält). */
 export const MAX_QUANTITY = 5000
@@ -60,8 +54,8 @@ const ROLE_OF_CATEGORY_ID: Record<string, Role> = {
 /**
  * Vilken sorts rätt en kategori är, av rubriken restaurangen gett den.
  * Cateringmenyn i Booqy har inga kategorier, så de hämtas från vanliga menyn.
- * Det som inte känns igen blir "övrigt" (gästen anger antal själv): hellre det
- * än en gissning som ger fel mängd.
+ * Det som inte känns igen blir "övrigt", en egen grupp som räknas som de andra
+ * (en portion per gäst, delad på valen): hellre det än en gissning om sorten.
  */
 export function roleOfCategory(name: string): Role {
   const n = name.toLowerCase()
@@ -89,8 +83,8 @@ export function buildUnits(
   const roleOf = (i: PublicMenuItem): Role =>
     ROLE_OF_CATEGORY_ID[i.category] ?? roleOfCategory(categoryName.get(i.category) ?? '')
   const byName = new Map(regular.items.map((i) => [norm(i.name), i]))
-  const photoOf = (i: PublicMenuItem | undefined): Unit['photo'] =>
-    i ? { imageKey: i.imageKey ?? null, imageFocus: i.imageFocus ?? null } : undefined
+  const photoOf = (i: { imageKey?: string | null; imageFocus?: { x: number; y: number } | null } | undefined): Unit['photo'] =>
+    i?.imageKey ? { imageKey: i.imageKey, imageFocus: i.imageFocus ?? null } : undefined
 
   const units: Unit[] = []
   const dishName = new Map(menu.dishes.map((d) => [d.dishId, d.name]))
@@ -118,7 +112,8 @@ export function buildUnits(
         role: match ? roleOf(match) : 'other',
         allergens: d.allergens,
         dietary: d.dietary,
-        photo: photoOf(match),
+        // Cateringrättens eget foto först (Booqy ger det i cateringmenyn), annars vanliga menyns rätt med samma namn.
+        photo: photoOf(d) ?? photoOf(match),
       })
     }
   } else {
@@ -148,10 +143,20 @@ export const GROUPS: { role: Role; title: string }[] = [
 ]
 
 /**
- * Mängden per vald enhet. Förrätt, varmrätt, efterrätt och paket: en portion
- * per gäst och grupp, så gästerna delas jämnt på det som valts i gruppen (blir
- * det rest får de första en extra). Drycker: en av varje per gäst, eller
- * gästens egna antal. "Övrigt": gästens egna antal. Enheter utan mängd utelämnas.
+ * Så många portioner extra får varje val när gästerna delas på flera val i en
+ * grupp (ägaren 2026-11-30): 20 gäster och två förrätter blir 15 + 15 i stället
+ * för 10 + 10, så att det räcker även när gästerna väljer olika. Ett enda val i
+ * gruppen delas inte och får ingen extra: det är en portion per gäst.
+ */
+export const EXTRA_PORTIONS = 5
+
+/**
+ * Mängden per vald enhet, utan att gästen anger något. Paket, förrätt, varmrätt,
+ * efterrätt och övrigt: en portion per gäst och grupp. Väljs ett enda i gruppen
+ * får det alla gäster. Väljs flera delas gästerna på dem (blir det rest får de
+ * första en extra) och varje val får dessutom EXTRA_PORTIONS, dock aldrig fler än
+ * antalet gäster (ingen rätt behöver fler portioner än det finns gäster).
+ * Drycker: en av varje vald dryck per gäst. Enheter utan mängd utelämnas.
  */
 export function quantities(units: readonly Unit[], choice: Choice, guests: number): Map<string, number> {
   const out = new Map<string, number>()
@@ -160,23 +165,22 @@ export function quantities(units: readonly Unit[], choice: Choice, guests: numbe
   // En del av menyn som gästen inte vill ha räknas inte med, även om något är valt i den.
   const wants = (role: Role) => choice.wanted.has(role)
 
-  for (const role of ['package', 'starter', 'main', 'dessert'] as const) {
+  for (const role of ['package', 'starter', 'main', 'dessert', 'other'] as const) {
     if (!wants(role)) continue
     const picked = units.filter((u) => u.role === role && choice.picked.has(u.id))
     const n = picked.length
     if (n === 0) continue
+    if (n === 1) {
+      out.set(picked[0].id, Math.min(MAX_QUANTITY, guests))
+      continue
+    }
     // Fler val än gäster: en portion vardera hellre än att ett valt val försvinner ur kalkylen.
     const base = Math.max(1, Math.floor(guests / n))
-    const extra = guests >= n ? guests % n : 0
-    picked.forEach((u, i) => out.set(u.id, Math.min(MAX_QUANTITY, base + (i < extra ? 1 : 0))))
+    const rest = guests >= n ? guests % n : 0
+    picked.forEach((u, i) => out.set(u.id, Math.min(MAX_QUANTITY, guests, base + (i < rest ? 1 : 0) + EXTRA_PORTIONS)))
   }
   for (const u of wants('drink') ? units.filter((x) => x.role === 'drink' && choice.picked.has(x.id)) : []) {
-    const q = choice.drinkMode === 'perGuest' ? guests : (choice.drinkQty[u.id] ?? guests)
-    if (q > 0) out.set(u.id, Math.min(MAX_QUANTITY, Math.round(q)))
-  }
-  for (const u of wants('other') ? units.filter((x) => x.role === 'other') : []) {
-    const q = choice.otherQty[u.id] ?? 0
-    if (q > 0) out.set(u.id, Math.min(MAX_QUANTITY, Math.round(q)))
+    out.set(u.id, Math.min(MAX_QUANTITY, guests))
   }
   return out
 }
@@ -214,11 +218,6 @@ export function selectionFields(
 export const approxOre = (ore: number): number =>
   ore > 0 ? Math.max(10000, Math.round(ore / 10000) * 10000) : ore < 0 ? -approxOre(-ore) : 0
 
-/** Följer med förfrågan när mängder räknats ut åt gästen, så att restaurangen inte tror att gästen valt dem. */
+/** Följer med förfrågan: mängderna är sajtens uppskattning, inte något gästen valt, så att restaurangen inte tror det. */
 export const ESTIMATE_NOTE =
-  'Antal portioner per rätt är en uppskattning som sajten räknat ut: gästerna är fördelade lika på de valda rätterna i varje grupp.'
-
-/** Har någon mängd räknats ut åt gästen (alltså inte bara drycker och eget antal)? */
-export function hasAutoQuantities(units: readonly Unit[], qty: ReadonlyMap<string, number>): boolean {
-  return units.some((u) => qty.has(u.id) && (u.role === 'starter' || u.role === 'main' || u.role === 'dessert' || u.role === 'package'))
-}
+  'Antal portioner per rätt är en uppskattning som sajten räknat ut: gästerna delas på de valda rätterna i varje grupp med fem portioner extra per rätt när det är flera, och drycker räknas en per gäst.'

@@ -30,6 +30,15 @@
   font-weight: 700;
 }
 
+/* Valt läge syns på mer än färgen: en bock framför rubriken och en tydlig ram (färg ensam räcker inte för alla). */
+.plan-mode-option.active {
+  box-shadow: inset 0 0 0 2px #fff4e0;
+}
+
+.plan-mode-option.active .plan-mode-title::before {
+  content: '\2713\00a0';
+}
+
 .plan-mode-sub {
   font-size: 0.82rem;
   font-weight: 400;

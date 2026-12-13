@@ -14,7 +14,9 @@
    Mörkt nog för läsbarhet: fyllningens täckning styrs av --glass-a. */
 
 :root {
-  --glass-a: 0.58;
+  /* Fyllningens täckning: 0.8 (var 0.58) så att brödtext når 4,5 till 1 också över de ljusa delarna av bakgrundsfotona
+     (ägaren 2026-12-10). */
+  --glass-a: 0.8;
   --glass-blur: blur(24px) saturate(1.7) brightness(1.04);
   --glass-blur-soft: blur(14px) saturate(1.5);
 
@@ -92,10 +94,11 @@
 
 /* Kitets flödespanel (bokning, beställning, catering, juridik): glas utan egen suddning. Den är hög, och
    i bokningen ligger ett bord som andas (en ständig animation) inuti den, så en suddning bakom hela
-   panelen räknas om varje bildruta och scrollen blir seg. Fyllningen är i stället lite tätare (0.72),
+   panelen räknas om varje bildruta och scrollen blir seg. Fyllningen är i stället tätare (0.9, var 0.72 före
+   2026-12-10: på telefon lyste den orangea glöden i fotot igenom och texten låg på 2 till 3 mot 1),
    och stegen inuti har sin egen glasyta. */
 .kit-panel {
-  --glass-a: 0.72;
+  --glass-a: 0.9;
   background: var(--glass-1);
   border: 1px solid var(--glass-1-line);
   border-radius: var(--glass-radius-xl);
@@ -210,6 +213,16 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--glass-radius-lg);
   box-shadow: var(--glass-2-rim), var(--glass-2-drop);
+}
+
+/* Välkomstkortet svävar fritt över sidan (ingen panel bakom), så nivå 2 räcker inte: nästan
+   täckande mörkt glas, så att sidans text aldrig lyser igenom. */
+.offer-card .offer-ticket {
+  background:
+    radial-gradient(140% 100% at 0% 0%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 52%),
+    radial-gradient(120% 90% at 100% 100%, rgba(201, 166, 107, 0.14), rgba(201, 166, 107, 0) 56%),
+    linear-gradient(160deg, rgba(38, 22, 20, 0.99), rgba(14, 8, 8, 0.99));
+  border-color: rgba(201, 166, 107, 0.32);
 }
 
 /* Kitets pappersflik: ingen tandad kant, och inga streckade linjer runt rutor */
@@ -340,6 +353,18 @@
   background: linear-gradient(180deg, #f0dcb1 0%, #c9a66b 52%, #a8812f 100%);
   color: #1a0a0a;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Stängda tider (kitets filter-pill--closed): tydligt röda med diagonala ränder över det mörka
+   glaset, vit text. Går inte att välja. */
+.booking-times .filter-pill.filter-pill--closed:disabled {
+  background: repeating-linear-gradient(135deg, #a3262c 0 4px, #4c1114 4px 10px);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px #ff6468;
+  text-shadow: 0 0 3px #2a0608, 0 1px 2px #2a0608;
+  opacity: 1;
+  transform: none;
+  cursor: not-allowed;
 }
 
 /* Stegens nummer */
@@ -716,5 +741,25 @@
   .btn-secondary,
   .btn {
     transition: none;
+  }
+}
+
+/* Telefon: de klistrade kategoriraderna (Meny och Drinkmeny: "Välj kategori", Beställ avhämtning: kategorilistan) har en
+   täckande botten (granskningen 2026-12-10, punkt 23). Rätterna rullar under dem, och med en genomskinlig botten syntes
+   texten och fotona igenom raden och blandades med kategorinamnen. Bara under 768 px: på en dator ligger Menys lista
+   i sin egen ruta och kategorilistan är kitets, med suddig botten som förut. */
+@media (max-width: 767px) {
+  .meny-filter {
+    background: rgb(26, 16, 14);
+    border-bottom: 1px solid rgba(201, 166, 107, 0.28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .chip-rail {
+    background: rgb(26, 16, 14);
+    border-bottom: 1px solid rgba(201, 166, 107, 0.28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

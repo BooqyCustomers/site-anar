@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import DishAllergens from '../components/DishAllergens';
 import DishPhoto from '../components/DishPhoto';
 import { MenuState } from '../components/MenyCategoryPage';
 import { lunchTitle, priceList, priceText, useBooqyMenu } from '../data/booqyMenu';
@@ -18,8 +19,8 @@ function sharedPrice(items) {
 }
 
 /**
- * Dagens lunch: en panel per lunchkategori i Booqy ("Dagens lunch: ...",
- * data/booqyMenu.js). Lunchtiden och vad som ingår är Anars fasta text.
+ * Lunch buffe (sidan på /dagens-lunch): en panel per lunchkategori i Booqy ("Dagens lunch Buffe", "Lunch buffe",
+ * "Dagens lunch: ...", data/booqyMenu.js). Lunchtiden (tisdag-fredag kl 11-15) och vad som ingår är Anars fasta text.
  */
 export default function DagensLunchPage() {
   const { t } = useLanguage();
@@ -78,11 +79,6 @@ export default function DagensLunchPage() {
               </h2>
               {shared !== null && <span className="dagens-price-tag">{shared} kr</span>}
             </div>
-            {shared !== null && (
-              <p className="dagens-panel-note">
-                {t('menu.sharedPrice')}
-              </p>
-            )}
             <div className="dagens-dishes">
               {sec.items.map((d) => {
                 const prices = priceList(d);
@@ -95,6 +91,7 @@ export default function DagensLunchPage() {
                       {own && priceText(d) && ` - ${priceText(d)}`}
                     </h3>
                     {d.description && <p className="dagens-dish-text">{d.description}</p>}
+                    <DishAllergens item={d} />
                   </article>
                 );
               })}

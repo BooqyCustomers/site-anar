@@ -1,35 +1,58 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSite } from '@bookingsystemadvancedorg/site-kit';
-import logoImg from '../images/logo.png';
+import logoImg from '../images/logo.webp';
+import MoreMenu from './MoreMenu';
 import OpeningHoursDropdown from './OpeningHoursDropdown';
 import OpeningHoursModal from './OpeningHoursModal';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
 import useHideOnScroll from '../hooks/useHideOnScroll';
+import useHasEvents from '../hooks/useHasEvents';
 import { useHeaderFit } from './headerFit';
+import { splitNav } from './headerNav';
 
-const BASE_LEFT_NAV = [
+// Drinkmeny ligger inte i navet (ägaren 2026-11-30: drinkarna finns redan under Meny); sidan finns kvar på /drinkmeny.
+// Kö ligger inte heller i navet (ägaren 2026-11-30); sidan /ko finns kvar i App.tsx.
+const BASE_NAV = [
   { key: 'nav.meny', to: '/meny' },
-  { key: 'nav.drinkmeny', to: '/drinkmeny' },
   { key: 'nav.dagensLunch', to: '/dagens-lunch' },
   { key: 'nav.catering', to: '/catering' },
 ];
 
-// Vår historia och Kontakt ligger i sidfoten (Footer.jsx).
-const RIGHT_NAV = [{ key: 'nav.parkering', to: '/parkering' }];
+const LAST_NAV = [{ key: 'nav.parkering', to: '/parkering' }];
+
+// Drinkmeny, Vår historia och Kontakt (ägaren 2026-12-10, de låg tidigare bara i sidfoten och Drinkmeny under Meny): under
+// "Mer" i raden på dator (MoreMenu.jsx), och som egna länkar i sidomenyn på telefon och surfplatta. Sidfoten har kvar sina.
+const MORE_NAV = [
+  { key: 'nav.drinkmeny', to: '/drinkmeny' },
+  { key: 'nav.historia', to: '/historia' },
+  { key: 'nav.kontakt', to: '/kontakt' },
+];
 
 export default function Header() {
   const { t } = useLanguage();
   const { config, location } = useSite();
   const { features } = config.tenant;
-  // Funktioner från planen: visas bara när restaurangen har dem.
-  const LEFT_NAV = [
-    ...BASE_LEFT_NAV,
-    ...(features.giftCards ? [{ key: 'nav.presentkort', to: '/presentkort' }] : []),
-    ...(features.events ? [{ key: 'nav.evenemang', to: '/evenemang' }] : []),
-    ...(features.waitlist && location.waitlist?.publicJoin ? [{ key: 'nav.ko', to: '/ko' }] : []),
+  // Boka bord och Beställ mat i menyn på telefon och surfplatta (som knapparna i OrderBar.jsx, samma villkor):
+  // Boka bord när planen har bokning. Beställ mat är en enda länk till avhämtningen när planen har den, annars till
+  // Beställ hem; på beställningssidan väljer man sedan mellan Avhämtning och Leverans (OrderBar.jsx).
+  const canPickup = Boolean(features.ordering && location.ordering?.pickup);
+  const ACTIONS = [
+    ...(features.reservations ? [{ key: 'orderBar.book', to: '/' }] : []),
+    { key: 'orderBar.order', to: canPickup ? '/bestall' : '/bestall-hem' },
   ];
+  // Funktioner från planen: visas bara när restaurangen har dem. Evenemang visas dessutom bara när det finns något på
+  // evenemang (ägaren 2026-12-02, useHasEvents.js): utan evenemang är länken borta, och den kommer när de läggs upp.
+  const hasEvents = useHasEvents(Boolean(features.events), location.locationId);
+  const NAV = [
+    ...BASE_NAV,
+    ...(features.giftCards ? [{ key: 'nav.presentkort', to: '/presentkort' }] : []),
+    ...(hasEvents ? [{ key: 'nav.evenemang', to: '/evenemang' }] : []),
+    ...LAST_NAV,
+  ];
+  // Jämnt fördelade kring loggan (headerNav.ts): den bredare kolumnen avgör när raden får plats.
+  const { left: LEFT_NAV, right: RIGHT_NAV } = splitNav(NAV);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
   const menuBtnRef = useRef(null);
@@ -177,6 +200,9 @@ export default function Header() {
                 </li>
               ))}
               <li>
+                <MoreMenu items={MORE_NAV} />
+              </li>
+              <li>
                 <OpeningHoursDropdown
                   ref={openingHoursDesktopRef}
                   open={hoursModalOpen}
@@ -233,6 +259,16 @@ export default function Header() {
           </svg>
         </button>
         <nav aria-label={t('a11y.mobileNav')}>
+          {/* Först det man gör (boka, beställa), en tunn linje, sedan sidorna. */}
+          <ul className="mobile-drawer-list mobile-drawer-list--actions">
+            {ACTIONS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} onClick={closeMenu}>
+                  {t(item.key)}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <ul className="mobile-drawer-list">
             {LEFT_NAV.map((item) => (
               <li key={item.to}>
@@ -242,6 +278,13 @@ export default function Header() {
               </li>
             ))}
             {RIGHT_NAV.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} onClick={closeMenu}>
+                  {t(item.key)}
+                </Link>
+              </li>
+            ))}
+            {MORE_NAV.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} onClick={closeMenu}>
                   {t(item.key)}

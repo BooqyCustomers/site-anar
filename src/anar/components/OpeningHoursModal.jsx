@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import OpeningHoursContent from './OpeningHoursContent';
+import { useHoursSections } from '../hooks/useHoursSections';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export default function OpeningHoursModal({ open, onClose, desktopTriggerContainerRef }) {
   const { t } = useLanguage();
+  // Rutan följer antalet listor: en lista (inga avvikande dagar) ger en smal ruta, två ger två kolumner.
+  const single = useHoursSections().length === 1;
   const titleId = useId();
   const modalRootRef = useRef(null);
 
@@ -44,7 +47,7 @@ export default function OpeningHoursModal({ open, onClose, desktopTriggerContain
         onClick={onClose}
       />
       <div
-        className="opening-hours-modal-panel"
+        className={`opening-hours-modal-panel${single ? ' opening-hours-modal-panel--single' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -62,11 +65,8 @@ export default function OpeningHoursModal({ open, onClose, desktopTriggerContain
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <OpeningHoursContent
-          className="opening-hours--header-modal"
-          sectionIds={['restaurant', 'avhamtning', 'lunch', 'middag']}
-          staticSections
-        />
+        {/* Allt från Booqy: veckotiderna och de avvikande dagarna (inga egna listor för lunch, middag eller avhämtning). */}
+        <OpeningHoursContent className="opening-hours--header-modal" staticSections />
       </div>
     </div>,
     document.body

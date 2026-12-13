@@ -22,16 +22,33 @@ const settings = {
 }
 const PRICES: Record<string, [string, number]> = {
   d1: ['Burrata', 135], d2: ['Toast Skagen', 145], d3: ['Grillad lax', 245], d4: ['Kladdkaka', 95], d5: ['Äppelmust', 45], d6: ['Lättöl', 45],
+  d9: ['Havets rätter', 160], d10: ['Kyckling gryta', 150],
 }
-const cateringMenu = { packages: [], dishes: Object.entries(PRICES).map(([dishId, [name, pricePerPortion]]) => ({ dishId, name, pricePerPortion })) }
+// Rätter som bara finns i cateringmenyn (ingen träff i vanliga menyn, alltså "Övrigt") och har eget foto från Booqy.
+const OWN_PHOTO: Record<string, string> = { d9: 'menu-images/havets-ratter.jpg', d10: 'menu-images/kyckling-gryta.jpg' }
+const cateringMenu = {
+  packages: [],
+  dishes: Object.entries(PRICES).map(([dishId, [name, pricePerPortion]]) => ({ dishId, name, pricePerPortion, ...(OWN_PHOTO[dishId] ? { imageKey: OWN_PHOTO[dishId] } : {}) })),
+}
 const CATEGORY_OF: Record<string, string> = { d1: 'starters', d2: 'starters', d3: 'mains', d4: 'desserts', d5: 'drinks', d6: 'drinks' }
 const regularMenu = {
-  items: Object.entries(PRICES).map(([id, [name, price]]) => ({ menuItemId: `m-${id}`, name, description: '', price, category: CATEGORY_OF[id], imageKey: null })),
+  items: Object.entries(PRICES).filter(([id]) => id in CATEGORY_OF).map(([id, [name, price]]) => ({ menuItemId: `m-${id}`, name, description: '', price, category: CATEGORY_OF[id], imageKey: null })),
   categories: [
     { categoryId: 'starters', name: 'Förrätter' }, { categoryId: 'mains', name: 'Varmrätter' },
     { categoryId: 'desserts', name: 'Efterrätter' }, { categoryId: 'drinks', name: 'Drycker' },
   ],
 }
+
+// Adressförslagen (Photon): ett hus i Linköping och en gata i Stockholm, så att båda sorterna syns.
+const photonHit = (properties: Record<string, unknown>) => ({ properties: { countrycode: 'SE', ...properties } })
+const PHOTON = {
+  features: [
+    photonHit({ type: 'house', street: 'Storgatan', housenumber: '10', postcode: '582 23', city: 'Linköping' }),
+    photonHit({ type: 'street', name: 'Drottninggatan', postcode: '111 51', city: 'Stockholm' }),
+  ],
+}
+let photon: (url: string) => Response | Promise<Response> = () => json(PHOTON)
+const photonCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('photon.komoot.io'))
 
 type Body = { guests: number; dishes?: { dishId: string; quantity: number }[]; [key: string]: unknown }
 let fetchMock: ReturnType<typeof vi.fn>
@@ -55,9 +72,11 @@ const posts = (suffix: string) =>
 const lastQuote = () => posts('/catering/quote').at(-1)
 
 beforeEach(() => {
+  photon = () => json(PHOTON)
   glide.mockClear()
   window.history.replaceState(null, '', '/?restaurang=testkrogen')
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('photon.komoot.io')) return photon(url)
     if (url.includes('/site-config')) return json(siteConfig())
     if (url.endsWith('/catering/settings')) return json(settings)
     if (url.endsWith('/catering/menu')) return json(cateringMenu)
@@ -181,13 +200,13 @@ describe('Catering: tick what you want', () => {
     expect(screen.getByRole('tab', { name: 'Efterrätter' })).toHaveFocus()
   })
 
-  it('works out the quantities itself: starters share the guests, 1 per guest for main, dessert and each drink', async () => {
+  it('works out the quantities itself: starters share the guests with five extra each, 1 per guest for a single main, dessert and each drink', async () => {
     const { user } = await openWith30Guests()
     await tick(user, 'Burrata', 'Toast Skagen', 'Grillad lax', 'Kladdkaka', 'Äppelmust', 'Lättöl')
 
     await waitFor(() => expect(lastQuote()?.dishes?.length).toBe(6), { timeout: 3000 })
     const q = Object.fromEntries(lastQuote()!.dishes!.map((d) => [d.dishId, d.quantity]))
-    expect(q).toEqual({ d1: 15, d2: 15, d3: 30, d4: 30, d5: 30, d6: 30 })
+    expect(q).toEqual({ d1: 20, d2: 20, d3: 30, d4: 30, d5: 30, d6: 30 })
     expect(lastQuote()!.guests).toBe(30)
   })
 
@@ -196,41 +215,86 @@ describe('Catering: tick what you want', () => {
     await tick(user, 'Burrata', 'Toast Skagen', 'Grillad lax', 'Kladdkaka', 'Äppelmust', 'Lättöl')
 
     const cart = screen.getByRole('complementary', { name: 'Kalkyl' })
-    await waitFor(() => expect(flat(cart.textContent)).toContain('ca 17 500 kr'), { timeout: 3000 })
+    await waitFor(() => expect(flat(cart.textContent)).toContain('ca 18 900 kr'), { timeout: 3000 })
     // bara summor (avrundade till 100 kr), leverans 395 kr exakt, inget pris per rätt
-    expect(rowsOf(cart)).toEqual(['Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 17 500 kr'])
-    expect(flat(cart.textContent)).toContain('Exkl. moms: ca 15 600 kr')
-    expect(flat(cart.textContent)).toContain('Moms 12 %: ca 1 900 kr')
+    expect(rowsOf(cart)).toEqual(['Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 18 900 kr'])
+    expect(flat(cart.textContent)).toContain('Exkl. moms: ca 16 900 kr')
+    expect(flat(cart.textContent)).toContain('Moms 12 %: ca 2 000 kr')
     expect(flat(cart.textContent)).not.toMatch(/Mat ca|Dryck ca/)
     expect(flat(cart.textContent)).not.toMatch(/\d+ × /)
     expect(flat(cart.textContent)).not.toContain('Burrata')
   })
 
-  it('drinks: one per guest of each, or the guest decides how many of each', async () => {
-    const { user } = await openWith30Guests()
+  it('drinks are ticked like the dishes: one of each per guest, with no number to choose and none shown', async () => {
+    const { user, container } = await openWith30Guests()
     await tick(user, 'Grillad lax', 'Äppelmust', 'Lättöl')
-
-    // en per gäst av varje är förvalt, och antalet syns vid varje dryck
-    expect(screen.getByRole('radio', { name: 'En per gäst av varje' })).toBeChecked()
-    expect(screen.getByText('En per gäst av varje vald dryck.')).toBeInTheDocument()
-    expect(screen.getAllByText('× 30')).toHaveLength(2)
-
-    await user.click(screen.getByRole('radio', { name: 'Jag väljer antal själv' }))
-    const must = screen.getByLabelText('Antal Äppelmust')
-    expect(must).toHaveValue(30)
-    await user.clear(must)
-    await user.type(must, '12')
 
     await waitFor(() => {
       const q = Object.fromEntries((lastQuote()?.dishes ?? []).map((d) => [d.dishId, d.quantity]))
-      expect(q).toEqual({ d3: 30, d5: 12, d6: 30 })
+      expect(q).toEqual({ d3: 30, d5: 30, d6: 30 })
     }, { timeout: 3000 })
-  })
-
-  it('has no drink choice until a drink is ticked', async () => {
-    await openWith30Guests()
+    // inget val av antal (ingen omställare, inget talfält) och ingen siffra vid dryckerna
     expect(screen.queryByRole('radiogroup', { name: 'Hur många av varje dryck?' })).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'En per gäst av varje' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Jag väljer antal själv' })).not.toBeInTheDocument()
+    expect(container.querySelectorAll('input[type="number"]')).toHaveLength(0)
+    expect(screen.queryByText(/× \d+/)).not.toBeInTheDocument()
+    expect(screen.getByText('Mängden dryck räknas ut åt dig, utifrån antalet gäster.')).toBeInTheDocument()
+  })
+
+  it('"Övrigt" is ticked too, and shares the guests like the other groups: 30 guests and two picks give 20 + 20', async () => {
+    const { user, container } = await openWith30Guests()
+    await user.click(screen.getByRole('checkbox', { name: 'Övrigt' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Havets rätter' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Kyckling gryta' }))
+
+    await waitFor(() => {
+      const q = Object.fromEntries((lastQuote()?.dishes ?? []).map((d) => [d.dishId, d.quantity]))
+      expect(q).toEqual({ d9: 20, d10: 20 })
+    }, { timeout: 3000 })
+    expect(container.querySelectorAll('input[type="number"]')).toHaveLength(0)
+    expect(screen.queryByLabelText(/^Portioner /)).not.toBeInTheDocument()
+  })
+
+  it("shows the dish's own photo, and a button that enlarges it without ticking the dish", async () => {
+    configureSiteKit({ menuImageBaseUrl: 'https://cdn.test/' })
+    const { user } = await openWith30Guests()
+    await openGroup(user, 'Övrigt')
+    const zoom = await screen.findAllByRole('button', { name: 'Förstora bilden' })
+    expect(zoom).toHaveLength(2)
+    expect(zoom[0].querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^https:\/\/cdn\.test\/menu-images\/.+\.jpg$/))
+
+    await user.click(zoom[0])
+    const dialog = await screen.findByRole('dialog', { name: /Havets rätter|Kyckling gryta/ })
+    expect(dialog.querySelector('img')).toHaveAttribute('src', zoom[0].querySelector('img')!.getAttribute('src'))
+    expect(screen.getByRole('checkbox', { name: 'Havets rätter' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Kyckling gryta' })).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Stäng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('checkbox', { name: 'Havets rätter' })).not.toBeChecked()
+  })
+
+  it('leaves the page where it was when the photo is opened and closed: <html> is locked, never <body>, and the place is put back', async () => {
+    configureSiteKit({ menuImageBaseUrl: 'https://cdn.test/' })
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    Object.defineProperty(window, 'scrollY', { value: 900, configurable: true, writable: true })
+    try {
+      const { user } = await openWith30Guests()
+      await openGroup(user, 'Övrigt')
+      await user.click((await screen.findAllByRole('button', { name: 'Förstora bilden' }))[0])
+      await screen.findByRole('dialog')
+      // Med <body> låst klipper den innehållet och sidan hoppar till toppen (<html> är det som rullar).
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      expect(document.body.style.overflow).toBe('')
+
+      window.scrollY = 0 // sidan hoppade ändå medan rutan var öppen
+      await user.click(screen.getByRole('button', { name: 'Stäng' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(document.documentElement.style.overflow).toBe('')
+      expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: 'instant' })
+    } finally {
+      scrollTo.mockRestore()
+    }
   })
 
   it('shows the next steps only when there are guests and something ticked', async () => {
@@ -262,6 +326,66 @@ describe('Catering: tick what you want', () => {
 
     expect(await screen.findByText('Minst 15 gäster.')).toHaveAttribute('role', 'alert')
     expect(glide).not.toHaveBeenCalled()
+  })
+
+  it('has no text about minimum, discount and preparation time under the guests field, and no intro about the amounts', async () => {
+    renderBuilder()
+    await screen.findByLabelText('Antal gäster')
+    expect(screen.queryByText(/förberedelsetiden beror på antalet gäster/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/rabatt från/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/behöver inget antal/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Restaurangen skickar sedan en offert som du kan be att få ändrad/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument() // en tom ruta är inget fel
+    expect(screen.getByLabelText('Antal gäster')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('turns the guests field red with "Minst N gäster." as soon as the number is under the minimum, and clears it when it is enough', async () => {
+    const user = userEvent.setup()
+    renderBuilder()
+    const guests = await screen.findByLabelText('Antal gäster')
+
+    await user.type(guests, '14')
+    const alert = await screen.findByText('Minst 15 gäster.')
+    expect(alert).toHaveAttribute('role', 'alert')
+    expect(guests).toHaveAttribute('aria-invalid', 'true')
+    expect(guests).toHaveAccessibleDescription('Minst 15 gäster.')
+    expect(posts('/catering/quote')).toHaveLength(0) // ingen kalkyl för ett antal som inte går att skicka
+
+    await user.type(guests, '{Backspace}{Backspace}15')
+    await waitFor(() => expect(screen.queryByText('Minst 15 gäster.')).not.toBeInTheDocument())
+    expect(guests).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('turns the guests field red with the maximum and a call to the restaurant when the number is over the maximum', async () => {
+    const user = userEvent.setup()
+    renderBuilder()
+    const guests = await screen.findByLabelText('Antal gäster')
+
+    await user.type(guests, '301')
+    const alert = await screen.findByText(/^Max 300 gäster\. För fler gäster, vänligen ring restaurangen/)
+    expect(alert).toHaveAttribute('role', 'alert')
+    expect(guests).toHaveAttribute('aria-invalid', 'true')
+
+    await user.type(guests, '{Backspace}')
+    await waitFor(() => expect(screen.queryByText(/^Max 300 gäster/)).not.toBeInTheDocument())
+    expect(guests).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('does not roll on or ask for a quote for too many guests, even with a dish ticked', async () => {
+    const { user } = await openWith30Guests()
+    await tick(user, 'Grillad lax')
+    await waitFor(() => expect(posts('/catering/quote').length).toBeGreaterThan(0))
+    const before = posts('/catering/quote').length
+    glide.mockClear()
+
+    const guests = screen.getByLabelText('Antal gäster')
+    await user.clear(guests)
+    await user.type(guests, '400')
+    expect(await screen.findByText(/^Max 300 gäster/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Nästa steg: Max 300 gäster/)).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 600)) // längre än kalkylens paus
+    expect(posts('/catering/quote')).toHaveLength(before)
+    expect(screen.queryByRole('button', { name: 'Gå vidare till När och var' })).not.toBeInTheDocument()
   })
 
   it('rolls on by itself to the menu a moment after the number of guests, and not before', async () => {
@@ -429,10 +553,113 @@ describe('Catering: tick what you want', () => {
       guests: 30, fulfilment: 'pickup', equipmentReturn: 'cleaned', customerType: 'private', name: 'Anna Svensson',
       email: 'anna@example.se', phone: '+46701234567', acceptTerms: true, language: 'sv',
     })
-    expect(Object.fromEntries(sent.dishes!.map((d) => [d.dishId, d.quantity]))).toEqual({ d1: 15, d2: 15, d3: 30, d5: 30 })
+    expect(Object.fromEntries(sent.dishes!.map((d) => [d.dishId, d.quantity]))).toEqual({ d1: 20, d2: 20, d3: 30, d5: 30 })
     expect(sent.notes).toBe(`Utan nötter, tack.\n\n${ESTIMATE_NOTE}`)
     expect(sent).not.toHaveProperty('marketingConsent')
     // gästens sida hittar länkens token efter skickandet
     expect(cateringApi.tokenFor('r1', '')).toBe('tok')
+  })
+
+  describe('address suggestions', () => {
+    async function openAddress() {
+      const { user } = await openWith30Guests()
+      await tick(user, 'Grillad lax')
+      const street = await screen.findByRole('combobox', { name: 'Gatuadress' })
+      return { user, street }
+    }
+    const value = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value
+
+    it('asks for nothing until three characters are typed, and then once after a pause, not once per letter', async () => {
+      const { user, street } = await openAddress()
+      await user.type(street, 'St')
+      await new Promise((r) => setTimeout(r, 500))
+      expect(photonCalls()).toHaveLength(0)
+
+      await user.type(street, 'orgata')
+      await screen.findByRole('option', { name: /Storgatan 10/ }, { timeout: 3000 })
+      expect(photonCalls()).toHaveLength(1)
+      expect(new URL(String(photonCalls()[0][0])).searchParams.get('q')).toBe('Storgata')
+    })
+
+    it('fills in street, number, postcode and city when a house address is picked with the keyboard, and does not send the form', async () => {
+      const { user, street } = await openAddress()
+      expect(street).toHaveAttribute('aria-expanded', 'false')
+      await user.type(street, 'Storg')
+      await screen.findByRole('option', { name: /Storgatan 10/ }, { timeout: 3000 })
+      expect(street).toHaveAttribute('aria-expanded', 'true')
+
+      await user.keyboard('{ArrowDown}')
+      const first = screen.getByRole('option', { name: /Storgatan 10/ })
+      expect(first).toHaveAttribute('aria-selected', 'true')
+      expect(street).toHaveAttribute('aria-activedescendant', first.id)
+      await user.keyboard('{Enter}')
+
+      expect(value('Gatuadress')).toBe('Storgatan 10')
+      expect(value('Postnummer')).toBe('582 23')
+      expect(value('Ort')).toBe('Linköping')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+      expect(street).toHaveFocus()
+      expect(posts('/catering/requests')).toHaveLength(0)
+      // adressen som fylldes i söks inte på nytt
+      await new Promise((r) => setTimeout(r, 500))
+      expect(photonCalls()).toHaveLength(1)
+    })
+
+    it('fills in the street and the city only when a street without number is picked, and leaves the postcode: the guest adds the number', async () => {
+      const { user, street } = await openAddress()
+      await user.type(screen.getByLabelText('Postnummer'), '12345')
+      await user.type(street, 'Drott')
+      await user.click(await screen.findByRole('option', { name: /Drottninggatan/ }, { timeout: 3000 }))
+
+      expect(value('Gatuadress')).toBe('Drottninggatan ')
+      expect(value('Ort')).toBe('Stockholm')
+      expect(value('Postnummer')).toBe('12345')
+      expect(street).toHaveFocus()
+    })
+
+    it('shows the postcode and city on the second line of each suggestion, as names that are never translated', async () => {
+      const { user, street } = await openAddress()
+      await user.type(street, 'Stor')
+      const list = await screen.findByRole('listbox', { name: 'Adressförslag' }, { timeout: 3000 })
+      expect(list).toHaveAttribute('translate', 'no')
+      expect(within(list).getByRole('option', { name: /Storgatan 10/ })).toHaveTextContent('Storgatan 10582 23 Linköping')
+      expect(within(list).getByRole('option', { name: /Drottninggatan/ })).toHaveTextContent('DrottninggatanStockholm')
+    })
+
+    it('closes the list with Escape and leaves what was typed as it was', async () => {
+      const { user, street } = await openAddress()
+      await user.type(street, 'Stor')
+      await screen.findByRole('option', { name: /Storgatan 10/ }, { timeout: 3000 })
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+      expect(value('Gatuadress')).toBe('Stor')
+      expect(value('Postnummer')).toBe('')
+    })
+
+    it('works as before when the service cannot be reached: no list, no error, and the address can be typed by hand', async () => {
+      photon = () => json({}, 500)
+      const { user, street } = await openAddress()
+      await user.type(street, 'Storgatan 1')
+      await waitFor(() => expect(photonCalls().length).toBeGreaterThan(0), { timeout: 3000 })
+      expect(screen.queryByRole('option')).not.toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      await user.type(screen.getByLabelText('Postnummer'), '582 23')
+      await user.type(screen.getByLabelText('Ort'), 'Linköping')
+      expect(value('Gatuadress')).toBe('Storgatan 1')
+      expect(value('Ort')).toBe('Linköping')
+
+      photon = () => Promise.reject(new TypeError('Failed to fetch')) // blockerad av nätet eller CSP:n
+      await user.type(street, '0')
+      await new Promise((r) => setTimeout(r, 600))
+      expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    })
+
+    it('tells where the suggestions come from, and there are none when the order is picked up', async () => {
+      const { user } = await openAddress()
+      expect(screen.getByText(/Adressförslagen kommer från OpenStreetMap \(via Photon\)/)).toBeInTheDocument()
+      await user.click(screen.getByRole('radio', { name: 'Avhämtning' }))
+      expect(screen.queryByRole('combobox', { name: 'Gatuadress' })).not.toBeInTheDocument()
+      expect(screen.queryByText(/Adressförslagen/)).not.toBeInTheDocument()
+    })
   })
 })

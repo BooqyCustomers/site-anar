@@ -26,6 +26,9 @@ describe('guests', () => {
     expect(guestsDone(14, 15)).toBe(false)
     expect(guestsDone(15, 15)).toBe(true)
     expect(guestsDone(1, 1)).toBe(true)
+    // Över taket är steget inte klart, så sidan rullar inte vidare.
+    expect(guestsDone(300, 15, 300)).toBe(true)
+    expect(guestsDone(301, 15, 300)).toBe(false)
   })
 })
 
@@ -57,10 +60,10 @@ describe('dishes', () => {
     expect(dishesDone(units, choice({ wanted: new Set<Role>(['main']), picked: new Set(['s1']) }))).toBe(false)
   })
 
-  it('count a side dish only with a quantity', () => {
+  it('count a side dish ("Övrigt") when it is picked, like any other dish', () => {
     const other = new Set<Role>(['other'])
-    expect(dishesDone(units, choice({ wanted: other, otherQty: { o1: 0 } }))).toBe(false)
-    expect(dishesDone(units, choice({ wanted: other, otherQty: { o1: 12 } }))).toBe(true)
+    expect(dishesDone(units, choice({ wanted: other }))).toBe(false)
+    expect(dishesDone(units, choice({ wanted: other, picked: new Set(['o1']) }))).toBe(true)
   })
 
   it('are never done with no part wanted', () => {

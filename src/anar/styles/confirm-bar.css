@@ -1,0 +1,57 @@
+/* Klistrad bekräftelserad längst ned i bokningen på telefon (kitBridge/confirmBar.ts): vald tid, sällskap och bord, och
+   knappen "Bekräfta bord". Under cookie-rutan (42) och telefonmenyn (44), över Veckans erbjudande (36) och headern (30). */
+.confirm-bar {
+  position: fixed;
+  z-index: 38;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  padding: 0.6rem max(1rem, env(safe-area-inset-right, 0px)) calc(0.6rem + env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
+  background: linear-gradient(160deg, rgba(42, 30, 25, 0.99) 0%, rgba(20, 13, 11, 0.99) 100%);
+  border-top: 1px solid rgba(255, 245, 238, 0.28);
+  box-shadow: 0 -10px 28px -12px rgba(0, 0, 0, 0.7);
+}
+
+.confirm-bar[hidden] {
+  display: none;
+}
+
+.confirm-bar-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #fff8f2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  /* Bryts texten ska raderna bli lika långa ("Bord 2" ensamt på rad två såg ut som ett misstag). */
+  text-wrap: balance;
+}
+
+.confirm-bar-button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0.6rem 1.1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Telefonmenyn öppen: allt klistrat göms (header.css), raden också. */
+html.nav-open .confirm-bar {
+  display: none;
+}
+
+@media (min-width: 701px) {
+  .confirm-bar {
+    display: none;
+  }
+}

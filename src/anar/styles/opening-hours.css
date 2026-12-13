@@ -272,6 +272,33 @@
   }
 }
 
+/* En enda lista (Booqy har inga avvikande dagar): rutan följer antalet listor. Smal ruta, en kolumn och
+   lite större text, utan rubrik över listan ("Öppettider" i rutans topp är rubriken). Med två listor
+   gäller de två kolumnerna ovan. */
+.opening-hours-modal-panel--single {
+  width: min(26rem, 100%);
+}
+
+.opening-hours.opening-hours--header-modal[data-sections='1'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+}
+
+.opening-hours--header-modal[data-sections='1'] .opening-hours-table {
+  font-size: clamp(0.82rem, 1.2vw, 0.92rem);
+}
+
+.opening-hours--header-modal[data-sections='1'] .opening-hours-table th,
+.opening-hours--header-modal[data-sections='1'] .opening-hours-table td {
+  padding: 0.38rem 0.75rem;
+}
+
+/* Rutan runt listan har redan en kant: första raden behöver ingen egen linje ovanför */
+.opening-hours-section--plain .opening-hours-table tr:first-child th,
+.opening-hours-section--plain .opening-hours-table tr:first-child td {
+  border-top: 0;
+}
+
 /* Öppettider som dragspel (mobilen längst ned): en rubrik per lista, högst en öppen åt gången.
    Raderna är centrerade: veckodagen slutar vid mittlinjen och tiderna börjar efter ett mellanrum. */
 .opening-hours--accordion {
@@ -362,6 +389,12 @@
   margin: 0;
   padding: 0.2rem 0.75rem 0.75rem;
   border-top: 1px solid rgba(255, 245, 238, 0.08);
+}
+
+/* En enda lista: ingen rubrik att trycka på, tiderna står direkt och raden under rubriken behöver ingen linje ovanför */
+.opening-hours-acc--plain .opening-hours-acc-list {
+  padding-top: 0.6rem;
+  border-top: 0;
 }
 
 .opening-hours-acc-row {

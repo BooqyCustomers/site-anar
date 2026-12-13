@@ -1,5 +1,7 @@
 /**
  * Koordinater från OpenStreetMap (Nominatim), ungefärliga punkter per adress.
+ * Booqy har inga koordinater, så de står här. Restaurangens adress kommer från Booqy (useLocationInfo) och
+ * visas så på sidan Parkering; `ANAR.address` är bara reservvärdet när platsen saknar adress.
  */
 
 export const ANAR = {

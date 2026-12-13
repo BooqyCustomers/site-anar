@@ -12,9 +12,11 @@
     "test:site": "npm --prefix e2e ci --no-audit --no-fund && npm --prefix e2e exec -- playwright install chromium && npm --prefix e2e test"
   },
   "dependencies": {
-    "@bookingsystemadvancedorg/site-kit": "0.8.2",
+    "@bookingsystemadvancedorg/site-kit": "0.10.0",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/outfit": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/vazirmatn": "^5.3.1",
     "leaflet": "^1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

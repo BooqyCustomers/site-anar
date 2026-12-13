@@ -1,0 +1,26 @@
+/*
+ * Presentkortet i kundkorgen på Beställ avhämtning (EarlyGiftCard.jsx, kitBridge/giftCard.ts). Fältet har samma
+ * utseende som kitets rabattkodsfält (klassen .cart-code-row ger kitets och glasets stilar), så rutan ser ut som en del av
+ * korgen. Koden läses alltid från vänster till höger, också på arabiska och persiska.
+ */
+.cart-gift {
+  margin-top: 14px;
+}
+
+.cart-gift-title {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cart-gift .cart-code-row input {
+  direction: ltr;
+  text-align: left;
+  letter-spacing: 0.08em;
+}
+
+.cart-gift .cart-note {
+  margin: 6px 0 0;
+}

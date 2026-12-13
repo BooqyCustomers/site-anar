@@ -1,9 +1,11 @@
-import googleLogo from '../images/Google.png';
+import googleLogo from '../images/Google.webp';
 import foodoraLogo from '../images/Foodora.png';
 import { useLanguage } from '../i18n/LanguageContext';
 
+// Googles sökning efter restaurangens recensioner. `si` pekar ut platsen och `q` är sökfrågan; sessions- och klickparametrarna
+// (sca_esv, sa, ved, biw, bih, dpr) som följde med när länken kopierades ur en webbläsare är borttagna.
 const GOOGLE_REVIEW_URL =
-  'https://www.google.com/search?sca_esv=d3b7886481150a40&si=AL3DRZEsmMGCryMMFSHJ3StBhOdZ2-6yYkXd_doETEE1OR-qOZcilv0Mmw8So-Rs80GbG24s6CRODuMTgnfDlviKo_pswFfmBNhy9_5xCT5bKjcxA3obdwCtS5S-YU_wQSULDBvrt_OjQ_rE--R1PQSL0YFwZf-GQg%3D%3D&q=ANAR+Restaurang+%26+Bar+Recensioner&sa=X&ved=2ahUKEwjtg9q1ypmUAxVxHhAIHc8pG1UQ0bkNegQIMxAH&biw=2133&bih=1012&dpr=0.9';
+  'https://www.google.com/search?si=AL3DRZEsmMGCryMMFSHJ3StBhOdZ2-6yYkXd_doETEE1OR-qOZcilv0Mmw8So-Rs80GbG24s6CRODuMTgnfDlviKo_pswFfmBNhy9_5xCT5bKjcxA3obdwCtS5S-YU_wQSULDBvrt_OjQ_rE--R1PQSL0YFwZf-GQg%3D%3D&q=ANAR+Restaurang+%26+Bar+Recensioner';
 
 const FOODORA_URL =
   'https://www.foodora.se/restaurant/t5ix/anar-restaurang-and-bar/reviews';

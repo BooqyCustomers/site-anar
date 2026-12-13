@@ -17,6 +17,15 @@ describe('platform names', () => {
     expect(untranslated(container)).toEqual(expect.arrayContaining(['Google', 'foodora']))
   })
 
+  it('links to the Google reviews without the session and click parameters of a copied search address', () => {
+    const { container } = render(<ReviewsPanel />)
+    const href = container.querySelector<HTMLAnchorElement>('a.reviews-panel-badge--google')!.href
+    const url = new URL(href)
+    expect(url.origin + url.pathname).toBe('https://www.google.com/search')
+    expect([...url.searchParams.keys()].sort()).toEqual(['q', 'si'])
+    expect(url.searchParams.get('q')).toBe('ANAR Restaurang & Bar Recensioner')
+  })
+
   it('keeps Uber Eats and foodora out of machine translation on Beställ hem', () => {
     const { container } = render(<BestallHemPage />)
     expect(untranslated(container)).toEqual(expect.arrayContaining(['Uber Eats', 'foodora']))
