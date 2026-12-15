@@ -6,13 +6,28 @@ import { SiteProvider, configureSiteKit } from '@bookingsystemadvancedorg/site-k
 import { json, siteConfig } from '@bookingsystemadvancedorg/site-kit/testing'
 import App from './App'
 import { forgetEventsAnswers } from './anar/hooks/useHasEvents'
+import { forgetMenuPages } from './anar/hooks/useMenuPages'
 
 // Ett evenemang som kitets lista (GET /public/locations/<plats>/events) kan svara med.
 const EVENT = { eventId: 'e1', title: 'Persisk kväll', nextOccurrence: '2026-12-20T18:00:00Z', fromPriceSek: 250, soldOut: false }
 const isEventsList = (url: string) => /\/public\/locations\/[^/]+\/events$/.test(url)
-/** Platsens inställningar, och listan över evenemang besvarad med `events`; allt annat som tomma listor. */
+const isMenu = (url: string) => /\/locations\/[^/]+\/menu$/.test(url)
+// En meny med en lunchrätt och en drink: Lunch buffe och Drinkmeny har något att visa, så deras länkar finns (useMenuPages.js).
+const MENU = {
+  items: [
+    { menuItemId: 'l1', name: 'Dagens fisk', description: 'Torsk.', price: 135, category: 'lunch', imageKey: null },
+    { menuItemId: 'd1', name: 'Mojito', description: 'Mynta.', price: 125, category: 'drinks', imageKey: null },
+  ],
+  categories: [
+    { categoryId: 'lunch', name: 'Dagens lunch Buffe' },
+    { categoryId: 'drinks', name: 'Cocktails' },
+  ],
+}
+/** Platsens inställningar, och listan över evenemang besvarad med `events`; menyn `MENU`, allt annat som tomma listor. */
 const stubEvents = (config: ReturnType<typeof siteConfig>, events: Response) =>
-  vi.fn(async (url: string) => (url.includes('/site-config') ? json(config) : isEventsList(url) ? events.clone() : json({ items: [] })))
+  vi.fn(async (url: string) =>
+    url.includes('/site-config') ? json(config) : isEventsList(url) ? events.clone() : isMenu(url) ? json(MENU) : json({ items: [] }),
+  )
 const eventCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([url]) => isEventsList(String(url)))
 
 // Sidor som hämtas i efterhand och många tangenttryck per test: standardgränsen på 5 s räcker ensam men inte i en parallell körning.
@@ -37,6 +52,7 @@ async function clickMenuLink(name: string) {
 
 afterEach(() => {
   forgetEventsAnswers()
+  forgetMenuPages()
   configureSiteKit({ apiBaseUrl: 'https://api.test', menuImageBaseUrl: undefined })
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
@@ -240,7 +256,7 @@ describe('App on SiteProvider', () => {
       expect(within(header).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
       expect(within(drawer).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
       for (const name of ['Meny', 'Lunch buffe', 'Catering', 'Presentkort', 'Parkering']) {
-        expect(within(header).getByRole('link', { name, hidden: true }), label).toBeInTheDocument()
+        expect(await within(header).findByRole('link', { name, hidden: true }), label).toBeInTheDocument()
       }
       view.unmount()
       forgetEventsAnswers()
@@ -273,7 +289,7 @@ describe('App on SiteProvider', () => {
     expect(eventCalls(on)).toHaveLength(1)
   })
 
-  it('has no Kö in the header nav, even when the plan has the queue on, and Drinkmeny under "Mer"', async () => {
+  it('has no Kö, no Drinkmeny, no Vår historia, no Kontakt and no "Mer" in the header nav, even when the plan has the queue on', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { giftCards: true, events: true, waitlist: true } })
     cfg.locations[0] = { ...cfg.locations[0], waitlist: { publicJoin: true } } as (typeof cfg.locations)[0]
@@ -285,19 +301,88 @@ describe('App on SiteProvider', () => {
     const header = screen.getByRole('banner', { hidden: true })
     const drawer = document.getElementById('mobile-drawer') as HTMLElement
     await within(header).findByRole('link', { name: 'Evenemang', hidden: true })
-    expect(within(header).queryByRole('link', { name: 'Kö', hidden: true })).not.toBeInTheDocument()
-    expect(within(drawer).queryByRole('link', { name: 'Kö', hidden: true })).not.toBeInTheDocument()
-    // Drinkmeny, Vår historia och Kontakt ligger under "Mer" i raden (granskningen 2026-12-10, punkt 20) och i telefonmenyn
-    for (const name of ['Drinkmeny', 'Vår historia', 'Kontakt']) {
-      const inRow = within(header).getByRole('link', { name, hidden: true })
-      expect(inRow.closest('.site-header-more-list')).not.toBeNull()
-      expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
+    // Drinkmeny finns under Meny, Vår historia och Kontakt i sidfoten (ägaren 2026-11-30 och 2026-12-15): inte i raden, inte i panelen
+    for (const name of ['Kö', 'Drinkmeny', 'Vår historia', 'Kontakt']) {
+      expect(within(header).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+      expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
     }
+    expect(within(header).queryByRole('button', { name: 'Mer', hidden: true })).not.toBeInTheDocument()
     // det som är kvar finns i både raden och panelen
     for (const name of ['Meny', 'Lunch buffe', 'Catering', 'Presentkort', 'Evenemang', 'Parkering']) {
+      expect(await within(header).findByRole('link', { name, hidden: true })).toBeInTheDocument()
+      expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
+    }
+  })
+
+  it('has no link to a menu page that is empty in Booqy: Lunch buffe in the header and the phone menu, Drinkmeny in the phone footer', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    // Lunchkategorin finns i Booqy men har inga rätter, och det finns inga drinkar alls (Varmrätter har en rätt)
+    const empty = {
+      items: [{ menuItemId: 'm1', name: 'Grillad lax', description: '', price: 245, category: 'mains', imageKey: null }],
+      categories: [
+        { categoryId: 'lunch', name: 'Dagens lunch Buffe' },
+        { categoryId: 'mains', name: 'Varmrätter' },
+        { categoryId: 'starters', name: 'Förrätter' },
+      ],
+    }
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes('/site-config') ? json(siteConfig()) : isMenu(url) ? json(empty) : json({ items: [] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    // Kontakt hämtar ingen meny själv (startsidan gör det för Veckans erbjudande), så frågan räknas bara från headern och sidfoten
+    renderSite('/kontakt')
+
+    await screen.findAllByRole('link', { name: 'Meny' })
+    // Kontakt har ett eget sidhuvud, så sajtens header hämtas på sin klass
+    const header = document.querySelector('header.site-header') as HTMLElement
+    const drawer = document.getElementById('mobile-drawer') as HTMLElement
+    const footerNav = within(screen.getByRole('contentinfo')).getByRole('navigation', { name: 'Snabblänkar och öppettider' })
+    // frågan ställs en gång (headern och sidfoten delar den), och svaret får tid att komma in
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => isMenu(String(u)))).toHaveLength(1), { timeout: 3000 })
+    await new Promise((r) => setTimeout(r, 100))
+    for (const name of ['Lunch buffe']) {
+      expect(within(header).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+      expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+    }
+    expect(within(footerNav).queryByRole('link', { name: 'Drinkmeny' })).not.toBeInTheDocument()
+    // det som har något att visa, och det som inte hör till menyerna, är kvar
+    for (const name of ['Meny', 'Catering', 'Parkering']) {
       expect(within(header).getByRole('link', { name, hidden: true })).toBeInTheDocument()
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
     }
+    expect(within(footerNav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Meny', 'Vår historia', 'Parkering', 'Kontakt'])
+  })
+
+  it('keeps the page of an empty menu on its address, and shows its links when the menu cannot be fetched (nothing is known)', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    // 404: platsen har ingen meny, ett riktigt svar. Fel: går inte att veta, länkarna visas som förut.
+    for (const [status, shown] of [[404, false], [500, true]] as const) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url.includes('/site-config') ? json(siteConfig()) : isMenu(url) ? json({ error: 'x' }, status) : json({ items: [] }),
+        ),
+      )
+      const view = renderSite()
+      await screen.findAllByRole('link', { name: 'Meny' })
+      const header = screen.getByRole('banner', { hidden: true })
+      await new Promise((r) => setTimeout(r, 150))
+      const link = within(header).queryByRole('link', { name: 'Lunch buffe', hidden: true })
+      expect(Boolean(link), `status ${status}`).toBe(shown)
+      view.unmount()
+      forgetMenuPages()
+    }
+
+    // sidan själv är kvar för direktlänkar och säger att menyn läggs upp (bakgrunden frågar om reducerad rörelse; jsdom har ingen matchMedia)
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : isMenu(url) ? json({ items: [], categories: [{ categoryId: 'lunch', name: 'Dagens lunch Buffe' }] }) : json({ items: [] }))),
+    )
+    renderSite('/dagens-lunch')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lunch buffe' })).toBeInTheDocument()
+    expect(await screen.findByText('Menyn läggs upp inom kort.')).toBeInTheDocument()
   })
 
   it('has a Catering link in the header that opens "Under utveckling" while the location has not switched catering on, header kept', async () => {
@@ -386,7 +471,7 @@ describe('App on SiteProvider', () => {
     expect(html).not.toHaveClass('nav-open')
   })
 
-  it('has Vår historia and Kontakt in the footer and under "Mer" in the header and the phone menu, and says who designed the site', async () => {
+  it('has Vår historia and Kontakt in the footer, not in the header or the phone menu, and says who designed the site', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : json({ items: [] }))))
 
@@ -395,14 +480,12 @@ describe('App on SiteProvider', () => {
     await screen.findAllByRole('link', { name: 'Meny' })
     const header = screen.getByRole('banner')
     expect(within(header).getByRole('link', { name: 'Parkering', hidden: true })).toBeInTheDocument()
-    // under "Mer" (MoreMenu.jsx): i raden i en lista som är gömd tills gästen öppnar den
-    for (const name of ['Vår historia', 'Kontakt']) {
-      expect(within(header).getByRole('link', { name, hidden: true }).closest('.site-header-more-list')).toHaveAttribute('hidden')
-    }
+    expect(within(header).queryByRole('link', { name: 'Vår historia', hidden: true })).not.toBeInTheDocument()
+    expect(within(header).queryByRole('link', { name: 'Kontakt', hidden: true })).not.toBeInTheDocument()
     const drawer = [...document.querySelectorAll('#mobile-drawer a')].map((a) => a.textContent)
     expect(drawer).toContain('Parkering')
-    expect(drawer).toContain('Vår historia')
-    expect(drawer).toContain('Kontakt')
+    expect(drawer).not.toContain('Vår historia')
+    expect(drawer).not.toContain('Kontakt')
 
     const footer = screen.getByRole('contentinfo')
     // Sidfoten har länkarna två gånger: på mobil i blocket överst (öppettider och länkar), på dator i raden längst ned.
@@ -418,13 +501,15 @@ describe('App on SiteProvider', () => {
 
   it('has the opening hours and then the page links inside the black footer, for phones', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : json({ items: [] }))))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig()) : isMenu(url) ? json(MENU) : json({ items: [] }))))
 
     renderSite('/meny')
 
     await screen.findAllByRole('link', { name: 'Meny' })
     const footer = screen.getByRole('contentinfo')
     const nav = within(footer).getByRole('navigation', { name: 'Snabblänkar och öppettider' })
+    // Drinkmeny har en länk när menyn har en drink (useMenuPages.js): den kommer när menyn är hämtad
+    await within(nav).findByRole('link', { name: 'Drinkmeny' })
     // Först öppettiderna, sedan länkarna under dem. Utan avvikande dagar finns en enda lista: den står direkt, inget dragspel att öppna.
     expect([...nav.children].map((c) => c.className)).toEqual(['mobile-pre-footer-hours', 'mobile-pre-footer-links'])
     expect(within(nav).queryByRole('button', { name: 'ANAR Restaurang & Bar' })).not.toBeInTheDocument()
@@ -511,6 +596,50 @@ describe('App on SiteProvider', () => {
     expect(photos).toHaveLength(1)
     expect(photos[0]).toHaveAttribute('src', 'https://cdn.test/menu-images/burrata.jpg')
     expect(photos[0].style.getPropertyValue('--dish-photo-position')).toBe('30% 70%')
+  })
+
+  it.each([
+    ['/meny', 'Läsk', 'Kall och söt.', '25 kr'], // tillval utan pris ändrar inget: inget "från"
+    ['/drinkmeny', 'Husets röda', 'Fylligt.', 'från 89 kr'],
+    ['/dagens-lunch', 'Dagens fisk', 'Torsk.', 'från 135 kr'],
+    ['/kolgrill', 'Kebabspett', 'Lamm.', 'från 195 kr'],
+  ])('shows no options (tillval) on %s: name, description and the lowest price, but no list of sorts and no list of sizes', async (path, dish, description, price) => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const sorts = { name: 'Sort', required: true, maxChoices: 1, choices: [{ name: 'Fanta', price: 0 }, { name: 'Cola', price: 0 }] }
+    const sizes = (extra: number) => ({ name: 'Storlek', required: true, maxChoices: 1, choices: [{ name: 'Liten', price: 0 }, { name: 'Stor', price: extra }] })
+    const menu = {
+      items: [
+        // tillval utan pris: förut en rubrik med punktlista, utan beskrivningen
+        { menuItemId: 'a', name: 'Läsk', description: 'Kall och söt.', price: 25, category: 'soft', imageKey: null, options: [sorts] },
+        // tillval med pris: förut "89 / 359 kr"
+        { menuItemId: 'b', name: 'Husets röda', description: 'Fylligt.', price: 89, category: 'wine', imageKey: null, options: [sizes(270)] },
+        { menuItemId: 'c', name: 'Dagens fisk', description: 'Torsk.', price: 135, category: 'lunch', imageKey: null, options: [sizes(20)] },
+        { menuItemId: 'd', name: 'Kebabspett', description: 'Lamm.', price: 195, category: 'grill', imageKey: null, options: [sizes(30)] },
+      ],
+      categories: [
+        { categoryId: 'soft', name: 'Alkoholfritt' },
+        { categoryId: 'wine', name: 'Rött vin' },
+        { categoryId: 'lunch', name: 'Dagens lunch' },
+        { categoryId: 'grill', name: 'Kolgrill' },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/site-config')) return json(siteConfig())
+      if (url.includes('/menu')) return json(menu)
+      return json({ items: [] })
+    }))
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+
+    const { container } = renderSite(path)
+
+    expect(await screen.findByText(dish)).toBeInTheDocument()
+    // beskrivningen och det lägsta priset visas
+    expect(container).toHaveTextContent(description)
+    expect(container).toHaveTextContent(price)
+    // inga tillval: ingen punktlista med sorter, inga storlekar, inget pris med snedstreck
+    for (const option of ['Fanta', 'Cola', 'Liten', 'Stor']) expect(container).not.toHaveTextContent(option)
+    expect(container.querySelector('.meny-bullets, .meny-sublist')).toBeNull()
+    expect(container.textContent).not.toMatch(/\d+ \/ \d+ kr/)
   })
 
   it.each([

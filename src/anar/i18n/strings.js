@@ -67,7 +67,6 @@ export const STRINGS = {
   'nav.kontakt': 'Kontakt',
   'nav.presentkort': 'Presentkort',
   'nav.evenemang': 'Evenemang',
-  'nav.more': 'Mer',
 
   'a11y.navLeft': 'Huvudmeny vänster',
   'a11y.navRight': 'Huvudmeny höger',
