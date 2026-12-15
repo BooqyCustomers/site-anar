@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { ScrollToTop } from './shared/ScrollToTop'
 import { SiteProvider, configureSiteKit } from '@bookingsystemadvancedorg/site-kit'
 import outfitUrl from '@fontsource/outfit/files/outfit-latin-500-normal.woff2?url'
 import App from './App'
@@ -57,6 +58,7 @@ void ready
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <BrowserRouter>
+          <ScrollToTop />
           <Canonical origin={import.meta.env.VITE_CANONICAL_ORIGIN as string | undefined} />
           <SiteProvider>
             <App />
