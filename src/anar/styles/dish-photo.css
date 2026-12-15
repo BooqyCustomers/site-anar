@@ -23,8 +23,7 @@
 /* Meny och Drinkmeny (MenyCategoryPage.jsx): texten till vänster, till höger en kolumn med fotot och under det priset
    (granskningen 2026-12-10, punkt 23). Fotot flyter inte här, kolumnen har sin egen bredd, så rubriken bryts aldrig av
    ett pris. Utan foto står priset ensamt överst i kolumnen. */
-.meny-dish,
-.meny-sublist {
+.meny-dish {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 1rem;
