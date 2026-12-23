@@ -224,6 +224,8 @@ export const STRINGS = {
   'kontakt.subjectPlaceholder': 'Välj ämne',
   'kontakt.message': 'Meddelande',
   'kontakt.send': 'Skicka',
+  'kontakt.callUs': 'Ring oss på',
+  'kontakt.noContact': 'Kontaktuppgifter saknas just nu.',
   'kontakt.subject.rekommendation': 'Rekommendation',
   'kontakt.subject.klagomal': 'Klagomål',
   'kontakt.subject.forsaljare': 'Försäljare',
