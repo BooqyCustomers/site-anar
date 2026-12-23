@@ -271,6 +271,9 @@
   min-height: 44px;
   justify-content: center;
   text-align: center;
+  /* Samma rundning som ramen runt (glass.css: `.segmented` är en pill). Kitets 14 px gav den valda knappen
+     skarpare hörn än ramen, som är helt rund. Knappen sitter 3 px inuti ramen, så de är koncentriska. */
+  border-radius: var(--r-pill);
 }
 
 .cb-form .segmented label.on {

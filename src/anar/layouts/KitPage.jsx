@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { ErrorBoundary } from '@bookingsystemadvancedorg/site-kit';
 import PoweredByBooqy from '../components/PoweredByBooqy';
 
 /**
@@ -26,7 +27,10 @@ export default function KitPage() {
   return (
     <main className="kit-page">
       <div className="kit-panel">
-        <Outlet />
+        {/* Ett flöde som inte gick att hämta: beskedet visas i panelen, inte direkt på bakgrundsbilden. */}
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
         <PoweredByBooqy />
       </div>
     </main>

@@ -42,7 +42,7 @@ export default function KontaktPage() {
         <header className="kontakt-page-header">
           <p className="kontakt-page-eyebrow">{t('kontakt.eyebrow')}</p>
           <h1 className="kontakt-page-title">{t('kontakt.h1')}</h1>
-          <p className="kontakt-page-intro">{t('kontakt.intro')}</p>
+          {CONTACT_EMAIL && <p className="kontakt-page-intro">{t('kontakt.intro')}</p>}
         </header>
 
         {/* Uppgifterna överst (ägaren 2026-12-10): den som bara vill ringa eller hitta hit slipper skriva ett meddelande. Allt
@@ -83,69 +83,88 @@ export default function KontaktPage() {
           <OpeningHoursContent className="kontakt-info-hours" staticSections />
         </section>
 
-        <form className="kontakt-form" onSubmit={handleSubmit} aria-label={t('kontakt.formTitle')}>
-          <div className="kontakt-form-field">
-            <label htmlFor="kontakt-name">{t('kontakt.name')}</label>
-            <input
-              id="kontakt-name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="kontakt-form-input"
-            />
-          </div>
+        {/* Utan e-postadress skulle utkastet sakna mottagare: visa telefonen i stället för formuläret. */}
+        {!CONTACT_EMAIL && (
+          <p className="notice" role="status">
+            {CONTACT_PHONE ? (
+              <>
+                {t('kontakt.callUs')}{' '}
+                <a className="kontakt-info-link" href={phoneHref(CONTACT_PHONE)} translate="no">
+                  {formatPhoneNational(CONTACT_PHONE)}
+                </a>
+                .
+              </>
+            ) : (
+              t('kontakt.noContact')
+            )}
+          </p>
+        )}
 
-          <div className="kontakt-form-field">
-            <label htmlFor="kontakt-email">{t('kontakt.email')}</label>
-            <input
-              id="kontakt-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="kontakt-form-input"
-            />
-          </div>
+        {CONTACT_EMAIL && (
+          <form className="kontakt-form" onSubmit={handleSubmit} aria-label={t('kontakt.formTitle')}>
+            <div className="kontakt-form-field">
+              <label htmlFor="kontakt-name">{t('kontakt.name')}</label>
+              <input
+                id="kontakt-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="kontakt-form-input"
+              />
+            </div>
 
-          <div className="kontakt-form-field">
-            <label htmlFor="kontakt-subject" id="kontakt-subject-label">{t('kontakt.subject')}</label>
-            <Select
-              id="kontakt-subject"
-              name="subject"
-              required
-              value={subject}
-              onChange={setSubject}
-              className="kontakt-form-select"
-              placeholder={t('kontakt.subjectPlaceholder')}
-              options={SUBJECT_OPTIONS.map((opt) => ({
-                value: opt.value,
-                label: t(`kontakt.subject.${opt.value}`),
-              }))}
-            />
-          </div>
+            <div className="kontakt-form-field">
+              <label htmlFor="kontakt-email">{t('kontakt.email')}</label>
+              <input
+                id="kontakt-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="kontakt-form-input"
+              />
+            </div>
 
-          <div className="kontakt-form-field">
-            <label htmlFor="kontakt-message">{t('kontakt.message')}</label>
-            <textarea
-              id="kontakt-message"
-              name="message"
-              required
-              rows={5}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="kontakt-form-textarea"
-            />
-          </div>
+            <div className="kontakt-form-field">
+              <label htmlFor="kontakt-subject" id="kontakt-subject-label">{t('kontakt.subject')}</label>
+              <Select
+                id="kontakt-subject"
+                name="subject"
+                required
+                value={subject}
+                onChange={setSubject}
+                className="kontakt-form-select"
+                placeholder={t('kontakt.subjectPlaceholder')}
+                options={SUBJECT_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: t(`kontakt.subject.${opt.value}`),
+                }))}
+              />
+            </div>
 
-          <button type="submit" className="kontakt-form-submit">
-            {t('kontakt.send')}
-          </button>
-        </form>
+            <div className="kontakt-form-field">
+              <label htmlFor="kontakt-message">{t('kontakt.message')}</label>
+              <textarea
+                id="kontakt-message"
+                name="message"
+                required
+                rows={5}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="kontakt-form-textarea"
+              />
+            </div>
+
+            <button type="submit" className="kontakt-form-submit">
+              {t('kontakt.send')}
+            </button>
+          </form>
+        )}
       </div>
     </main>
   );
