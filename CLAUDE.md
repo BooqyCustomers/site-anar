@@ -2,8 +2,9 @@
 
 This file is read automatically by Claude Code. Keep it current: when you finish a task, update "State of this repo" (date, what changed, what is left) in the same commit.
 
-## State of this repo (updated 2026-12-20)
+## State of this repo (updated 2026-12-23)
 
+- Needs site-kit 0.14.0 (2026-12-23; the release script bumps `package.json`). Every `Suspense` (`SiteLayout`, the booking on the start page, the legal popups) and the kit panel (`KitPage`) sits in the kit's `ErrorBoundary`: a page that cannot be fetched after a new version shows a message and "Ladda om" instead of a blank site (`layouts/missingPage.test.tsx`). `CateringBuilder` sends a `requestId` with the kit's rules (`useRequestId`): an identical resend after a lost answer never becomes a second request.
 - Switches in the catering form (owner 2026-12-20, `catering-builder.css`, `.cb-form .segmented label`): "Leverans / Avhämtning" and "Privatperson / Företag" have the same rounding on the chosen button as on the frame around it. The frame is a full pill (`--r-pill`, `glass.css`) but the kit gives the labels `--r-md` (14 px), so the gold button had sharper corners than its frame; the labels are `--r-pill` now (3 px inside the frame, so the two are concentric). Measured in a real browser at 1440, 820 and 390 (frame 999 px, buttons 999 px, 44 px in a 50 px frame, no sideways scroll; nothing was sent, writes were answered in the browser). The switches show only when guests and a dish are chosen (`ready` in `CateringBuilder.tsx`). Other `.segmented` switches outside the catering form are the kit's and unchanged.
 
 - Anar's site. Dev preview: https://anar.dev.booqy.se. Production from `main`.

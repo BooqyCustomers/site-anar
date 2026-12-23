@@ -17,6 +17,7 @@ import {
   isApiConfigured,
   useKeepTerms,
   useLocationInfo,
+  useRequestId,
   useSite,
   useStickyCart,
 } from '@bookingsystemadvancedorg/site-kit'
@@ -122,6 +123,8 @@ export default function CateringBuilder() {
   const [message, setMessage] = useState<string | null>(null)
   const [problemField, setProblemField] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Samma förfrågan igen (svaret gick förlorat) får samma id, så att servern inte sparar en till.
+  const requestIds = useRequestId()
 
   useEffect(() => {
     if (!isApiConfigured()) return
@@ -278,36 +281,39 @@ export default function CateringBuilder() {
     }
     if (!form.equipmentReturn || !payload) return
     setBusy(true)
+    // Alla mängder är sajtens uppskattning (gästen anger aldrig antal), så raden följer alltid med.
+    const notes = [form.notes.trim(), ESTIMATE_NOTE].filter(Boolean).join('\n\n')
+    const request: cateringApi.RequestInput = {
+      ...payload,
+      customerType: form.customerType,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      ...(form.customerType === 'company'
+        ? {
+            companyName: form.companyName.trim(),
+            orgNumber: form.orgNumber.trim(),
+            signatoryName: form.signatoryName.trim(),
+            signatoryRole: form.signatoryRole.trim(),
+            signatoryAuthority: true as const,
+            ...(form.invoiceReference.trim() ? { invoiceReference: form.invoiceReference.trim() } : {}),
+          }
+        : {}),
+      deliveryDate: form.deliveryDate,
+      deliveryTime: form.deliveryTime,
+      equipmentReturn: form.equipmentReturn,
+      ...(notes ? { notes } : {}),
+      acceptTerms: true,
+      language: 'sv',
+      ...consentFields(form.consent, config.privacy, Boolean(config.tenant.features.marketing)),
+    }
+    const requestId = requestIds.for(request)
     try {
-      // Alla mängder är sajtens uppskattning (gästen anger aldrig antal), så raden följer alltid med.
-      const notes = [form.notes.trim(), ESTIMATE_NOTE].filter(Boolean).join('\n\n')
-      const created = await cateringApi.createRequest(locationId, {
-        ...payload,
-        customerType: form.customerType,
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        ...(form.customerType === 'company'
-          ? {
-              companyName: form.companyName.trim(),
-              orgNumber: form.orgNumber.trim(),
-              signatoryName: form.signatoryName.trim(),
-              signatoryRole: form.signatoryRole.trim(),
-              signatoryAuthority: true as const,
-              ...(form.invoiceReference.trim() ? { invoiceReference: form.invoiceReference.trim() } : {}),
-            }
-          : {}),
-        deliveryDate: form.deliveryDate,
-        deliveryTime: form.deliveryTime,
-        equipmentReturn: form.equipmentReturn,
-        ...(notes ? { notes } : {}),
-        acceptTerms: true,
-        language: 'sv',
-        ...consentFields(form.consent, config.privacy, Boolean(config.tenant.features.marketing)),
-      })
+      const created = await cateringApi.createRequest(locationId, { ...request, requestId })
       cateringApi.rememberToken(created.requestId, created.token)
       navigate(`/catering/${created.locationId}/${created.requestId}?skickad=1`)
     } catch (err) {
+      requestIds.failed(err)
       setMessage(guestError(err, phoneText))
     } finally {
       setBusy(false)
