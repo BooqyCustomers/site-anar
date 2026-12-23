@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { OfferCard, SkelCard, trackPage, useKeepTerms, useSite } from '@bookingsystemadvancedorg/site-kit';
+import { ErrorBoundary, OfferCard, SkelCard, trackPage, useKeepTerms, useSite } from '@bookingsystemadvancedorg/site-kit';
 import kebabPoster from '../images/kebab-poster.webp';
 import kebabMp4 from '../images/kebab.mp4';
 import kebabWebm from '../images/kebab.webm';
@@ -141,9 +141,11 @@ export default function SiteLayout() {
         <CookieBanner />
         <Header />
         <OrderBar />
-        <Suspense fallback={<SkelCard label="Hämtar sidan" />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<SkelCard label="Hämtar sidan" />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
         {marketing && <OfferCard key={location.locationId} />}
         <Footer>
           <MobilePreFooterNav />

@@ -560,6 +560,42 @@ describe('Catering: tick what you want', () => {
     expect(cateringApi.tokenFor('r1', '')).toBe('tok')
   })
 
+  it('keeps the requestId for an identical resend and makes a new one after changed_retry or an edit', async () => {
+    const { user } = await openWith30Guests()
+    await tick(user, 'Burrata')
+    await user.click(screen.getByRole('radio', { name: 'Avhämtning' }))
+    await user.click(screen.getByRole('radio', { name: /Rengjord utrustning/ }))
+    await user.type(screen.getByLabelText('Namn'), 'Anna Svensson')
+    await user.type(screen.getByLabelText('E-post'), 'anna@example.se')
+    await user.type(screen.getByLabelText('Mobilnummer'), '0701234567')
+    await user.click(screen.getByRole('checkbox', { name: 'Jag godkänner att restaurangen kontaktar mig om förfrågan.' }))
+
+    const server = fetchMock.getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>
+    let answer = (): Response => { throw new TypeError('Failed to fetch') }
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      (String(url).endsWith('/catering/requests') ? answer() : server(url, init)))
+    const ids = () => posts('/catering/requests').map((body) => body.requestId)
+    const send = async () => {
+      const before = ids().length
+      await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }))
+      await waitFor(() => expect(ids()).toHaveLength(before + 1))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skicka förfrågan' })).toBeEnabled())
+    }
+
+    await send()
+    answer = () => json({ error: 'changed_retry' }, 409)
+    await send()
+    expect(await screen.findByText('Förfrågan ändrades sedan förra försöket. Tryck på Skicka förfrågan igen.')).toBeInTheDocument()
+    answer = () => { throw new TypeError('Failed to fetch') }
+    await send()
+    await user.type(screen.getByLabelText('Namn'), ' B')
+    await send()
+    expect(ids()[0]).toMatch(/^[0-9a-f]{32}$/)
+    expect(ids()[1]).toBe(ids()[0])
+    expect(ids()[2]).not.toBe(ids()[1])
+    expect(ids()[3]).not.toBe(ids()[2])
+  })
+
   describe('address suggestions', () => {
     async function openAddress() {
       const { user } = await openWith30Guests()

@@ -156,6 +156,9 @@ export function guestError(err: unknown, phone?: string): string {
       return `Det här blir för litet för en förfrågan: restaurangen behöver minst ${least[1]} portioner, och varje dryck räknas som en portion. Välj fler maträtter eller drycker.`
     }
   }
+  if (err instanceof ApiError && err.message === 'changed_retry') {
+    return 'Förfrågan ändrades sedan förra försöket. Tryck på Skicka förfrågan igen.'
+  }
   return cateringApi.errorMessage(err, phone)
 }
 

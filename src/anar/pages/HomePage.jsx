@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { SkelCard, sitePages, useSite } from '@bookingsystemadvancedorg/site-kit';
+import { ErrorBoundary, SkelCard, sitePages, useSite } from '@bookingsystemadvancedorg/site-kit';
 import GuestReviewCards from '../components/GuestReviewCards';
 import PoweredByBooqy from '../components/PoweredByBooqy';
 import RestaurantMapSection from '../components/RestaurantMapSection';
@@ -20,9 +20,11 @@ export default function HomePage() {
           <div className="desk-split-col desk-split-col--form">
             {canBook && (
               <div className="kit-panel">
-                <Suspense fallback={<SkelCard label="Hämtar bokningen" />}>
-                  <BookingFlow />
-                </Suspense>
+                <ErrorBoundary message="Bokningen kunde inte visas. Ladda om sidan och försök igen.">
+                  <Suspense fallback={<SkelCard label="Hämtar bokningen" />}>
+                    <BookingFlow />
+                  </Suspense>
+                </ErrorBoundary>
                 <PoweredByBooqy />
               </div>
             )}
