@@ -289,6 +289,15 @@ describe('App on SiteProvider', () => {
     expect(eventCalls(on)).toHaveLength(1)
   })
 
+  it('routes /ko whenever the plan has the queue: the SMS link works without sign-ups from the site', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    vi.stubGlobal('fetch', stubEvents(siteConfig({ features: { waitlist: true } }), json({ events: [] })))
+
+    renderSite('/ko')
+
+    expect(await screen.findByRole('heading', { name: 'Kö' }, { timeout: 5000 })).toBeInTheDocument()
+  })
+
   it('has no Kö, no Drinkmeny, no Vår historia, no Kontakt and no "Mer" in the header nav, even when the plan has the queue on', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { giftCards: true, events: true, waitlist: true } })

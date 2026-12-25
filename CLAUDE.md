@@ -2,8 +2,9 @@
 
 This file is read automatically by Claude Code. Keep it current: when you finish a task, update "State of this repo" (date, what changed, what is left) in the same commit.
 
-## State of this repo (updated 2026-12-23)
+## State of this repo (updated 2026-12-25)
 
+- 2026-12-25: `/ko` is registered whenever the plan has the queue, not only with `publicJoin` (the guest's SMS link `/ko#<token>`; `src/App.tsx`, test in `src/App.test.tsx`). Released together with site-kit 0.17.0: with an older kit the page still says there is no queue.
 - Link previews and faster first visit (2026-12-25, `vite.config.ts`, `src/headTags.test.ts`): when `booqy.json` has `environments.prod.domain`, the build writes `og:type`, `og:title`, `og:description`, `og:url`, `og:image` and `twitter:card` into `index.html`; `Seo.jsx` updates the same tags. The share picture is `public/og.jpg` (1200x630, made from `og.webp`, which stays). No domain is set yet, so the build has none of them today. The build also writes a `preconnect` to the API and the image CDN.
 
 - Needs site-kit 0.14.0 (2026-12-23; the release script bumps `package.json`). Every `Suspense` (`SiteLayout`, the booking on the start page, the legal popups) and the kit panel (`KitPage`) sits in the kit's `ErrorBoundary`: a page that cannot be fetched after a new version shows a message and "Ladda om" instead of a blank site (`layouts/missingPage.test.tsx`). `CateringBuilder` sends a `requestId` with the kit's rules (`useRequestId`): an identical resend after a lost answer never becomes a second request.

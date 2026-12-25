@@ -56,8 +56,7 @@ const CATERING_PLACEHOLDER_UNTIL_ENABLED = true
  * Anars publika webbplats. Utseendet och sidorna (src/anar) är Anars egna;
  * flödena (boka, beställ, catering, presentkort, kö, evenemang, juridik)
  * kommer från @bookingsystemadvancedorg/site-kit och visas i KitPage. Varje
- * flöde finns bara med funktionen i planen (kö dessutom bara när platsen tar
- * emot kö på sajten). En gammal QR-kod från ett bord (/bestall?bord=...) visar
+ * flöde finns bara med funktionen i planen. En gammal QR-kod från ett bord (/bestall?bord=...) visar
  * alltid "Beställ och betala i kassan". Gästens sidor för en gjord
  * bokning/beställning/cateringförfrågan (länkar i sms och mejl) finns alltid.
  * Beställ hem (Uber Eats/foodora) är Anars egen sida på /bestall-hem.
@@ -69,7 +68,8 @@ function App() {
   const catering = config.tenant.features.catering
   const cateringLive = catering && (Boolean(location.catering) || !CATERING_PLACEHOLDER_UNTIL_ENABLED)
   const giftCards = config.tenant.features.giftCards
-  const queue = config.tenant.features.waitlist && location.waitlist?.publicJoin
+  // /ko finns när kön ingår i planen: länken i sms:et gäller även utan kö från hemsidan.
+  const queue = config.tenant.features.waitlist
   const events = config.tenant.features.events
   return (
     <Routes>
