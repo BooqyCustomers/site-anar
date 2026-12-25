@@ -21,8 +21,10 @@ const settle = async () => {
   await tick()
 }
 
+/** site-kit 0.15: rubriken har inget nummer, delen känns igen på sitt innehåll. */
+const CONTENT: Record<number, string> = { 1: '<div class="party"></div>', 2: '<div class="booking-times"></div>', 4: '<input autocomplete="name">' }
 function step(n: number, title: string) {
-  return `<div class="booking-step"><h2 class="booking-step-title"><span class="step-no">${n}</span> ${title}</h2></div>`
+  return `<div class="booking-step"><h2 class="booking-step-title">${title}</h2>${CONTENT[n] ?? ''}</div>`
 }
 
 function page() {
@@ -30,7 +32,7 @@ function page() {
     <header class="site-header"></header>
     <div class="kit-panel">
       <section class="page-head"><h1>Boka bord</h1><div class="flow"></div></section>
-      <form class="booking">${step(1, 'Hur många och när?')}${step(3, 'Välj ert bord')}</form>
+      <form class="booking"><div class="booking-col">${step(1, 'Hur många och när?')}${step(2, 'Välj tid')}${step(3, 'Ert bord')}</div></form>
     </div>`
   const h1 = document.querySelector('h1') as HTMLElement
   const header = document.querySelector('.site-header') as HTMLElement
@@ -45,10 +47,10 @@ function placeAt(h1: HTMLElement, absoluteTop: number, scrollY: number) {
 }
 
 const hold = (form: HTMLElement) => {
-  form.innerHTML = `<div class="hold-banner"><button type="button">Byt bord</button></div>${step(4, 'Dina uppgifter')}`
+  form.innerHTML = `<div class="booking-col"><div class="hold-banner"><button type="button">Byt bord</button></div>${step(4, 'Dina uppgifter')}</div>`
 }
 const release = (form: HTMLElement) => {
-  form.innerHTML = `${step(1, 'Hur många och när?')}${step(3, 'Välj ert bord')}`
+  form.innerHTML = `<div class="booking-col">${step(1, 'Hur många och när?')}${step(2, 'Välj tid')}${step(3, 'Ert bord')}</div>`
 }
 
 beforeEach(() => {

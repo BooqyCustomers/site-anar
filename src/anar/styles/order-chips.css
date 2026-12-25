@@ -94,3 +94,21 @@
   align-self: end;
   margin-top: 0.5rem;
 }
+
+/* "Ej för avhämtning" (site-kit 0.15): kitet lägger märket under texten på telefon och gör rutnätet till två kolumner. Här har
+   varje del en egen rad, så märket hamnade ovanpå beskrivningen: det får en egen rad sist, och priset behåller sin kolumn. */
+@media (max-width: 480px) {
+  .order-menu .dish--order:has(> .dish-action .order-no-pickup) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .order-menu .dish--order:has(> .dish-action .order-no-pickup) > .plate {
+    grid-row: 1 / span 5;
+  }
+
+  .order-menu .dish--order:has(> .dish-action .order-no-pickup) > .dish-action {
+    grid-column: 2 / -1;
+    grid-row: 5;
+    margin-top: 0.4rem;
+  }
+}

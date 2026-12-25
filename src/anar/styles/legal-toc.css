@@ -38,6 +38,8 @@
   display: flex;
   align-items: center;
   min-height: 44px;
+  /* "Personuppgiftsansvarig" är bredare än rutan på 320 px */
+  overflow-wrap: anywhere;
   color: #f2e2c9;
   text-decoration: underline;
   text-decoration-color: rgba(201, 166, 107, 0.55);

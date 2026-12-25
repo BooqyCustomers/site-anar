@@ -53,7 +53,7 @@
 
 /* Rullningen till ett steg (lib/glide.ts, kitBridge/bookingFlow.ts) och kitets egna `scrollIntoView` lägger elementet
    under den klistrade stegraden, inte bakom den: raden är 78 px, plus luft. */
-.kit-panel:has(> form.booking) form.booking > *,
+.kit-panel:has(> form.booking) .booking-step,
 .kit-panel:has(> form.booking) .booking-confirm-tables,
 .kit-panel:has(> form.booking) .floor-wrap,
 .kit-panel:has(> form.booking) .plan-warning {
@@ -68,7 +68,7 @@
     padding-inline: 8px;
   }
 
-  .kit-panel > form.booking > .booking-step {
+  .kit-panel > form.booking .booking-step {
     padding-inline: 14px;
   }
 

@@ -61,7 +61,7 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
   plus and minus for the number of people rolls the page to "Välj tid", a click
   on a time rolls to "Välj ert bord", and "Välj bord själv" rolls to the plan.
   It uses `src/anar/lib/stepGuide.ts` (the same engine as the catering form).
-  It finds the parts by the number in the heading (`.step-no`), and needs
+  It finds the parts by what is in them (site-kit 0.15 has no number in the heading), and needs
   `form.booking`, `.date-tile`, `.party-btn` and `.booking-times`.
 - `tableWarning.ts` (+ `plan-warning.css`): a table that cannot be booked gives
   an amber warning with a triangle and the line "Välj ett bord som lyser." after
@@ -143,5 +143,5 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
 - Only on a change: step 4 appears (the table starts to be held), or the guest pressed the button in `.hold-banner` within the last 3 s and step 4
   went away. A hold that runs out moves nothing (the kit does not either). `landingOffset` puts the heading under the header when the header is
   shown at the landing (rolling up, or landing within 80 px of the top) and near the top edge when it hides (rolling down): the same limits as
-  `useHideOnScroll`. It needs `form.booking`, `.kit-panel`, `.page-head > h1`, `.booking-step` with `.step-no` and `.hold-banner button`.
+  `useHideOnScroll`. It needs `form.booking`, `.kit-panel`, `.page-head > h1`, `.booking-step` with the name field (`autocomplete="name"`) and `.hold-banner button`.
   Remove it, with the rule, when the kit rolls to an element that has a box.

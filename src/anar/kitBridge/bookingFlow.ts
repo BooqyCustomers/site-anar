@@ -16,8 +16,8 @@
  * väntan och rullningen är lib/stepGuide.ts, densamma som cateringformuläret använder: bara steget gästen just ändrat får
  * flytta sidan, högst en gång, aldrig efter att gästen rullat själv.
  *
- * Delarna hittas på sitt nummer i rubriken (`.step-no`), inte på plats i listan, så att det står kvar om kitet lägger till
- * ett steg. Tas bort när kitet har en egen stegvis rullning.
+ * Delarna hittas på sitt innehåll (antal personer, tider, bordet, namnfältet), inte på plats eller rubrik: site-kit 0.15 tog bort
+ * numret i rubriken (`.step-no`) och lade delarna i `.booking-col`, och rubrikens text översätts av kitet. Tas bort när kitet har en egen stegvis rullning.
  */
 import { createStepGuide } from '../lib/stepGuide'
 import { getTableMode } from './tableMode'
@@ -32,13 +32,17 @@ export const MOVED_PX = 24
 
 const form = (): HTMLFormElement | null => document.querySelector<HTMLFormElement>('form.booking')
 
-/** Delen med ett visst nummer i rubriken (1 till 4). Delas med holdGlide.ts. */
-export function stepNumbered(n: string): HTMLElement | null {
-  // site-kit 0.8: varje del är en div.booking-step med rubriken h2.booking-step-title (förut ett fieldset med legend).
-  for (const step of form()?.querySelectorAll<HTMLElement>(':scope > .booking-step') ?? []) {
-    if (step.querySelector(':scope > .booking-step-title .step-no')?.textContent?.trim() === n) return step
-  }
-  return null
+/** Vad som bara finns i del 1, 2 och 4. */
+const PART_CONTENT = { '1': '.party, .date-tile', '2': '.booking-times', '4': 'input[autocomplete="name"]' } as const
+
+/** Bokningens del 1 till 4 (dag och sällskap, tid, bord, uppgifter). Delas med holdGlide.ts. */
+export function stepNumbered(n: '1' | '2' | '3' | '4'): HTMLElement | null {
+  const steps = [...(form()?.querySelectorAll<HTMLElement>('.booking-step') ?? [])]
+  const holding = (selector: string) => steps.findIndex((step) => step.querySelector(selector) !== null)
+  if (n !== '3') return steps[holding(PART_CONTENT[n])] ?? null
+  // Bordet är delen efter tiderna ("Ert bord"); den finns först när en tid är vald.
+  const time = holding(PART_CONTENT['2'])
+  return time === -1 ? null : (steps[time + 1] ?? null)
 }
 
 /** Vart sidan rullar när `step` är klart. */
