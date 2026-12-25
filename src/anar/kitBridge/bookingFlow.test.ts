@@ -7,28 +7,28 @@ import { resetTableMode, setTableMode } from './tableMode'
 vi.mock('../lib/glide', () => ({ glideTo: vi.fn(async () => true) }))
 const glide = vi.mocked(glideTo)
 
-/** Kitets bokning (site-kit 0.8: div.booking-step med h2-rubrik): rubrikerna 1 till 3 (3 först när en tid är vald), datum, antal personer, tider. */
+/** Kitets bokning (site-kit 0.15: div.booking-step i .booking-col, rubriker utan nummer): del 1 till 3 (3 först när en tid är vald), datum, antal personer, tider. */
 function booking(opts: { time?: boolean; step3?: boolean } = {}): HTMLFormElement {
   const form = document.createElement('form')
   form.className = 'booking'
-  form.innerHTML = `
-    <div class="booking-step" role="group"><h2 class="booking-step-title"><span class="step-no">1</span>Hur många och när?</h2><fieldset class="booking-step-fields" role="none">
+  form.innerHTML = `<div class="booking-col">
+    <div class="booking-step" role="group"><h2 class="booking-step-title">Hur många och när?</h2><fieldset class="booking-step-fields" role="none">
       <div class="party"><button type="button" class="party-btn" aria-label="En person till">+</button></div>
       <div class="booking-dates">
         <button type="button" class="date-tile active" aria-pressed="true">Idag</button>
         <button type="button" class="date-tile" aria-pressed="false">Fre</button>
       </div></fieldset></div>
-    <div class="booking-step" role="group"><h2 class="booking-step-title"><span class="step-no">2</span>Välj tid</h2><fieldset class="booking-step-fields" role="none">
+    <div class="booking-step" role="group"><h2 class="booking-step-title">Välj tid</h2><fieldset class="booking-step-fields" role="none">
       <div class="booking-times" role="group" aria-label="Välj tid">
         <button type="button" class="filter-pill" aria-pressed="${Boolean(opts.time)}">18:00</button>
         <button type="button" class="filter-pill" aria-pressed="false">18:30</button>
       </div></fieldset></div>
     ${
       opts.step3
-        ? `<div class="booking-step" role="group"><h2 class="booking-step-title"><span class="step-no">3</span>Välj ert bord</h2><fieldset class="booking-step-fields" role="none">
+        ? `<div class="booking-step" role="group"><h2 class="booking-step-title">Välj ert bord</h2><fieldset class="booking-step-fields" role="none">
       <div class="plan-mode"></div><p class="cell-muted">Intro</p><div class="booking-table-list"></div></fieldset></div>`
         : ''
-    }`
+    }</div>`
   document.body.appendChild(form)
   return form
 }
@@ -53,9 +53,9 @@ afterEach(() => {
 })
 
 describe('where the page rolls', () => {
-  it('finds the parts by the number in their heading', () => {
+  it('finds the parts by what is in them, wherever the kit puts them', () => {
     const form = booking({ step3: true })
-    const fieldsets = form.querySelectorAll(':scope > .booking-step')
+    const fieldsets = form.querySelectorAll('.booking-step')
     expect(bookingTarget('when')).toBe(fieldsets[1])
     expect(bookingTarget('time')).toBe(fieldsets[2])
   })
@@ -103,7 +103,7 @@ describe('rolls on by itself', () => {
     expect(glide).not.toHaveBeenCalled()
     wait(2)
     expect(glide).toHaveBeenCalledOnce()
-    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll(':scope > .booking-step')[1])
+    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll('.booking-step')[1])
   })
 
   it('from part 1 to part 2 after the number of people, once the guest has stopped clicking', () => {
@@ -117,7 +117,7 @@ describe('rolls on by itself', () => {
     expect(glide).not.toHaveBeenCalled()
     wait(BOOKING_DELAYS.party)
     expect(glide).toHaveBeenCalledOnce()
-    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll(':scope > .booking-step')[1])
+    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll('.booking-step')[1])
   })
 
   it('from part 2 to part 3 shortly after a time is clicked, when part 3 has been drawn', () => {
@@ -128,7 +128,7 @@ describe('rolls on by itself', () => {
     press(time)
     wait(BOOKING_DELAYS.time)
     expect(glide).toHaveBeenCalledOnce()
-    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll(':scope > .booking-step')[2])
+    expect(glide.mock.calls[0][0]).toBe(form.querySelectorAll('.booking-step')[2])
   })
 
   it('only once per part: another date later does not roll the page again', () => {

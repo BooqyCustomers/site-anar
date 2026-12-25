@@ -20,3 +20,19 @@ describe('the booking page head', () => {
     expect(rule![1]).toMatch(/scroll-margin-top:\s*0\.001px/)
   })
 })
+
+// site-kit 0.15 lägger stegen i `.booking-col`: en regel för formulärets direkta barn når dem inte.
+describe('the booking steps', () => {
+  it('are reached wherever the kit puts them in the form', () => {
+    expect(css).not.toMatch(/form\.booking > (\*|\.booking-step)/)
+    expect(css).toMatch(/\.kit-panel:has\(> form\.booking\) \.booking-step,[\s\S]*?scroll-margin-top: calc\(var\(--booking-steps-h\)/)
+  })
+})
+
+describe('a dish that cannot be ordered for pickup', () => {
+  it('has its mark on a row of its own on a phone, not on top of the description', () => {
+    const order = readFileSync(new URL('./anar/styles/order-chips.css', import.meta.url), 'utf8')
+    const rule = order.match(/:has\(> \.dish-action \.order-no-pickup\) > \.dish-action \{([^}]*)\}/)
+    expect(rule?.[1]).toMatch(/grid-row: 5/)
+  })
+})
