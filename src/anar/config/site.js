@@ -14,5 +14,5 @@ export function siteOrigin() {
 
 /** Delningsbilden ligger i public/ och hämtas från samma adress som sidan. */
 export function defaultOgImage() {
-  return `${siteOrigin()}/og.webp`;
+  return `${siteOrigin()}/og.jpg`;
 }
