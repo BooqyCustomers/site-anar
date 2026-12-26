@@ -2,8 +2,11 @@
 
 This file is read automatically by Claude Code. Keep it current: when you finish a task, update "State of this repo" (date, what changed, what is left) in the same commit.
 
-## State of this repo (updated 2026-12-25)
+## State of this repo (updated 2026-12-26)
 
+- Table plan on computers with site-kit 0.16 (2026-12-26, `booking-steps.css`, from 1200 px): the kit fits the plan column to the window and gave the drawing what was left, here 220 px. The column now starts below the sticky step bar, the table buttons use as few rows as fit, and the drawing is never lower than 340 px (the column scrolls). Left: `e2e/specs/home.spec.ts` still expects "Bekräfta bord" and the table list at once; since 0.15 the kit picks a table first ("Välj bord själv", "Fortsätt med bord N"), and the spec belongs to site-template.
+
+- 2026-12-26: `e2e/specs/flows.spec.ts` walks the one-step checkout of site-kit 0.17.0 ("Dina uppgifter", then "Betala"); it passes on dev once 0.17.0 is released there.
 - 2026-12-25: `/ko` is registered whenever the plan has the queue, not only with `publicJoin` (the guest's SMS link `/ko#<token>`; `src/App.tsx`, test in `src/App.test.tsx`). Released together with site-kit 0.17.0: with an older kit the page still says there is no queue.
 - Link previews and faster first visit (2026-12-25, `vite.config.ts`, `src/headTags.test.ts`): when `booqy.json` has `environments.prod.domain`, the build writes `og:type`, `og:title`, `og:description`, `og:url`, `og:image` and `twitter:card` into `index.html`; `Seo.jsx` updates the same tags. The share picture is `public/og.jpg` (1200x630, made from `og.webp`, which stays). No domain is set yet, so the build has none of them today. The build also writes a `preconnect` to the API and the image CDN.
 
