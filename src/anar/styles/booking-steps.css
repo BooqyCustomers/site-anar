@@ -76,3 +76,22 @@
     margin-inline: -14px;
   }
 }
+
+/* Dator (site-kit 0.16): kitet gör planens kolumn lika hög som fönstret och ger ritningen det som blir över. Här ligger
+   val av bord, fem till åtta bordsknappar och texterna ovanför, så ritningen blev bara 220 px hög. Därför: kolumnen börjar
+   under den klistrade stegraden (inte bakom den), knapparna står på så få rader som får plats och ritningen blir aldrig
+   lägre än 340 px (kolumnen rullar då inom sig själv). */
+@media (min-width: 1200px) {
+  .kit-panel > form.booking .booking-plan {
+    top: calc(var(--header-h, 0px) + var(--booking-steps-h) + 8px);
+    height: min(calc(100svh - var(--header-h, 0px) - var(--booking-steps-h) - 24px), 860px);
+  }
+
+  .kit-panel > form.booking .booking-plan .booking-table-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .kit-panel > form.booking .booking-plan .floor-wrap {
+    min-height: 340px;
+  }
+}
