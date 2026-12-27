@@ -158,8 +158,9 @@ test('order for pickup', async ({ page }) => {
   const main = page.locator('main')
   await expect(main.getByRole('heading', { level: 1 })).toContainText(/Beställ/)
   const state = await apiGet(page.request, `/locations/${cfg!.locations[0].locationId}/ordering`)
-  const open_ = state.ok() && ((await state.json()) as { open?: boolean }).open
-  if (!open_) {
+  // Closed right now with later pickup times is still orderable ("Beställ nu och hämta från ...").
+  const ordering = state.ok() ? ((await state.json()) as { open?: boolean; pickupTimes?: string[] }) : null
+  if (!ordering?.open && !ordering?.pickupTimes?.length) {
     // Closed or not set up: the guest is told so, with a way to reach the restaurant.
     await expect(main.getByText(/stängt|inte|kunde inte|ring/i).first()).toBeVisible()
     test.info().annotations.push({ type: 'ordering closed', description: `ordering answers ${state.status()} (closed or not set up): the guest message is checked` })
