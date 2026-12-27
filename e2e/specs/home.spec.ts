@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { CONFIGURED, NOT_CONFIGURED } from '../lib/site'
 
 /**
@@ -7,13 +7,26 @@ import { CONFIGURED, NOT_CONFIGURED } from '../lib/site'
  * visible, nothing lies on top of it (elementFromPoint at its centre and near
  * its corners), "Hitta hit" starts below the booking, and a table can be
  * picked: bookable tables breathe, and after a pick focus moves on to
- * Bekräfta bord. Nothing is held or booked.
+ * Fortsätt med bord. Nothing is held or booked.
  */
 
 test.skip(!CONFIGURED, NOT_CONFIGURED)
 
+/** The cookie box lies over the page until the guest answers it. */
+async function answerCookies(page: Page) {
+  const decline = page.getByRole('region', { name: 'Cookies' }).getByRole('button', { name: 'Avböj' })
+  if (await decline.isVisible()) await decline.click()
+}
+
+/** Below 1024 px the table list and plan open with "Välj bord själv". */
+async function openTables(main: Locator) {
+  await expect(main.locator('.summary-kicker', { hasText: 'Ditt val' })).toBeVisible()
+  if ((main.page().viewportSize()?.width ?? 1440) < 1024) await main.getByRole('button', { name: /Välj bord själv/ }).first().click()
+}
+
 test('booking step 3: the table picker is visible, not covered and clickable @ux', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' })
+  await answerCookies(page)
   const main = page.locator('main')
   const days = main.getByRole('group', { name: /datum/i }).getByRole('button')
   test.skip((await days.count()) === 0, 'no booking on the home page')
@@ -23,6 +36,7 @@ test('booking step 3: the table picker is visible, not covered and clickable @ux
   await expect(times.first()).toBeVisible()
   await times.last().click()
   const free = main.getByRole('group', { name: 'Lediga bord' }).getByRole('button')
+  await openTables(main)
   await expect(free.first()).toBeAttached()
 
   const step = main.locator('fieldset.booking-step', { has: page.getByRole('group', { name: 'Lediga bord' }) })
@@ -67,21 +81,23 @@ test('booking step 3: the table picker is visible, not covered and clickable @ux
   )
   expect(breathing, 'bookable tables that breathe').toBeGreaterThan(0)
 
-  await free.first().click()
+  // Not the suggested table: tapping that one again would clear the choice.
+  await free.and(page.locator(':not(.active)')).first().click()
   // After the half-second pick effect the page glides on and focus lands on the next step.
-  await expect(main.getByRole('button', { name: 'Bekräfta bord' })).toBeFocused({ timeout: 4000 })
+  await expect(main.getByRole('button', { name: /^Fortsätt med bord/ })).toBeFocused({ timeout: 4000 })
 })
 
 /**
  * After a table is picked (its button below the plan, or the table on the
  * plan), the page waits for the half-second pick effect and then glides to
- * Bekräfta bord: scrollY sampled every frame never moves in the first
+ * Fortsätt med bord: scrollY sampled every frame never moves in the first
  * 400 ms and never more than 60 px in one frame. The click is a real mouse
  * click on a target already in view, so the test tool does not scroll first.
  */
 for (const target of ['chip', 'plan'] as const) {
-  test(`picking a table (${target}) glides to Bekräfta bord, no jump @ux`, async ({ page }) => {
+  test(`picking a table (${target}) glides to Fortsätt med bord, no jump @ux`, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' })
+    await answerCookies(page)
     const main = page.locator('main')
     const days = main.getByRole('group', { name: /datum/i }).getByRole('button')
     test.skip((await days.count()) === 0, 'no booking on the home page')
@@ -90,15 +106,19 @@ for (const target of ['chip', 'plan'] as const) {
     await expect(times.first()).toBeVisible()
     await times.last().click()
     const chips = main.getByRole('group', { name: 'Lediga bord' }).getByRole('button')
+    await openTables(main)
     await expect(chips.first()).toBeAttached()
     const plan = main.locator('.floor-wrap')
     test.skip(target === 'plan' && (await plan.count()) === 0, 'no floor plan')
-    // Put the target in the middle of the screen, then let the page settle.
-    const selector = target === 'chip' ? '.booking-table-list .filter-pill' : '.f3d-table.is-free, .floor-svg-pick'
+    // First let the glide that follows the picked time finish (it would move the target off screen),
+    // then put the target in the middle of the screen and let the page settle.
+    await page.waitForTimeout(1600)
+    const selector = target === 'chip' ? '.booking-table-list .filter-pill:not(.active)' : '.f3d-table.is-free[aria-pressed="false"], .floor-svg-pick[aria-pressed="false"]'
     await page.locator(selector).first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(400)
     const box = await page.locator(selector).first().boundingBox()
     expect(box, 'target in view').not.toBeNull()
+    expect(box!.y + box!.height, 'target in view').toBeLessThanOrEqual(page.viewportSize()!.height)
 
     await page.evaluate(() => {
       const w = window as unknown as { __samples: [number, number][] }
@@ -120,6 +140,6 @@ for (const target of ['chip', 'plan'] as const) {
     let maxStep = 0
     for (let i = 1; i < samples.length; i++) maxStep = Math.max(maxStep, Math.abs(samples[i][1] - samples[i - 1][1]))
     expect(maxStep, 'largest scroll in one frame (px)').toBeLessThanOrEqual(60)
-    await expect(main.getByRole('button', { name: 'Bekräfta bord' })).toBeFocused()
+    await expect(main.getByRole('button', { name: /^Fortsätt med bord/ })).toBeFocused()
   })
 }
